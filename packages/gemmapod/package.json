@@ -41,9 +41,9 @@
   },
   "dependencies": {
     "@clack/prompts": "^0.9.0",
-    "@gemmapod/core": "workspace:*",
-    "@gemmapod/origin": "workspace:*",
-    "@gemmapod/shim": "workspace:*",
+    "@gemmapod/core": "workspace:^",
+    "@gemmapod/origin": "workspace:^",
+    "@gemmapod/shim": "workspace:^",
     "commander": "^12.1.0",
     "smol-toml": "^1.3.1"
   },
