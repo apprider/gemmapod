@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventBus } from "./eventBus.js";
-import type { EventEnvelope } from "./events.js";
+import type { ChatEvent, EventEnvelope } from "./events.js";
 
 function chatEvent(content: string): EventEnvelope {
   return {
@@ -36,9 +36,9 @@ test("subscribers only receive envelopes that match their filter", async () => {
   await Promise.all([drainA, drainB]);
 
   assert.equal(aReceived.length, 1);
-  assert.equal((aReceived[0]!.event as any).content, "hello A");
+  assert.equal((aReceived[0]!.event as ChatEvent).content, "hello A");
   assert.equal(bReceived.length, 1);
-  assert.equal((bReceived[0]!.event as any).content, "hello B");
+  assert.equal((bReceived[0]!.event as ChatEvent).content, "hello B");
 });
 
 test("scope=all receives every envelope", async () => {
@@ -81,6 +81,6 @@ test("drops oldest when subscriber falls behind", async () => {
   await drain;
 
   assert.equal(collected.length, 3);
-  assert.equal((collected[0]!.event as any).content, "msg 7");
-  assert.equal((collected[2]!.event as any).content, "msg 9");
+  assert.equal((collected[0]!.event as ChatEvent).content, "msg 7");
+  assert.equal((collected[2]!.event as ChatEvent).content, "msg 9");
 });

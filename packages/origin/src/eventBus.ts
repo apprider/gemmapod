@@ -12,6 +12,9 @@ interface Subscriber {
   closed: boolean;
 }
 
+// Per-subscriber bound. Bursts of pod events during reconnect storms or
+// chat-stream backfills must not OOM the supervisor. 1000 envelopes ≈
+// ~1MB of memory per slow subscriber at typical event size.
 const DEFAULT_QUEUE_LIMIT = 1000;
 
 export class EventBus {
@@ -25,7 +28,8 @@ export class EventBus {
 
   publish(env: EventEnvelope): void {
     if (this.closed) return;
-    for (const sub of this.subscribers) {
+    // Snapshot to make re-entrant publish() inside a resolver safe.
+    for (const sub of Array.from(this.subscribers)) {
       if (!matchesFilter(env, sub.filter)) continue;
       const waiter = sub.resolvers.shift();
       if (waiter) {
@@ -38,6 +42,14 @@ export class EventBus {
   }
 
   subscribe(filter: EventFilter): AsyncIterable<EventEnvelope> {
+    if (this.closed) {
+      return {
+        [Symbol.asyncIterator]: () => ({
+          async next(): Promise<IteratorResult<EventEnvelope, undefined>> { return { value: undefined, done: true as const }; },
+          async return(): Promise<IteratorResult<EventEnvelope, undefined>> { return { value: undefined, done: true as const }; },
+        }),
+      } as AsyncIterable<EventEnvelope>;
+    }
     const sub: Subscriber = { filter, queue: [], resolvers: [], closed: false };
     this.subscribers.add(sub);
 
@@ -45,25 +57,25 @@ export class EventBus {
     return {
       [Symbol.asyncIterator]() {
         return {
-          async next(): Promise<IteratorResult<EventEnvelope>> {
+          async next(): Promise<IteratorResult<EventEnvelope, undefined>> {
             if (sub.queue.length > 0) {
               return { value: sub.queue.shift()!, done: false };
             }
             if (sub.closed || bus.closed) {
-              return { value: undefined as never, done: true };
+              return { value: undefined, done: true };
             }
             const next = await new Promise<EventEnvelope | null>((resolve) => {
               sub.resolvers.push(resolve);
             });
-            if (next === null) return { value: undefined as never, done: true };
+            if (next === null) return { value: undefined, done: true };
             return { value: next, done: false };
           },
-          async return(): Promise<IteratorResult<EventEnvelope>> {
+          async return(): Promise<IteratorResult<EventEnvelope, undefined>> {
             sub.closed = true;
             for (const r of sub.resolvers) r(null);
             sub.resolvers.length = 0;
             bus.subscribers.delete(sub);
-            return { value: undefined as never, done: true };
+            return { value: undefined, done: true };
           },
         };
       },
