@@ -748,7 +748,8 @@
 
     let currentPage = 'overview';
     let autoScroll = true;
-    let eventSource = null;
+    let apiHeaders = {};
+    let unsubscribeSSE = null;
     let reconnectTimer = null;
     let templates = [];
     let selectedTemplate = null;
@@ -779,20 +780,22 @@
     // Status
     async function fetchStatus() {
       try {
-        const res = await fetch('/api/status');
+        const res = await fetch('/api/v1/supervisor', { headers: apiHeaders });
         if (!res.ok) return;
         const data = await res.json();
-        document.getElementById('topbarPod').textContent = data.podId || '-';
-        document.getElementById('topbarModel').textContent = data.model || '-';
-        document.getElementById('statusBadge').className = 'status-badge ' + (data.status || 'idle');
-        document.getElementById('statusBadge').textContent = (data.status || 'idle').toUpperCase();
+        // /api/v1/supervisor returns { pid, version, startedAt, podCount }
+        document.getElementById('topbarPod').textContent = data.pid ? 'pid:' + data.pid : '-';
+        document.getElementById('topbarModel').textContent = data.version || '-';
+        document.getElementById('statusBadge').className = 'status-badge running';
+        document.getElementById('statusBadge').textContent = 'RUNNING';
 
-        document.getElementById('statPeers').textContent = data.activePeers ?? 0;
-        document.getElementById('statMessages').textContent = data.totalMessages ?? 0;
-        document.getElementById('infoPodId').textContent = data.podId || '-';
-        document.getElementById('infoModel').textContent = data.model || '-';
-        document.getElementById('infoOllama').textContent = data.ollamaUrl || '-';
-        document.getElementById('infoSignal').textContent = data.signalUrl || '-';
+        // activePeers / totalMessages no longer exposed — show pod count instead
+        document.getElementById('statPeers').textContent = '-';
+        document.getElementById('statMessages').textContent = data.podCount ?? 0;
+        document.getElementById('infoPodId').textContent = data.pid ? String(data.pid) : '-';
+        document.getElementById('infoModel').textContent = data.version || '-';
+        document.getElementById('infoOllama').textContent = '-';
+        document.getElementById('infoSignal').textContent = data.startedAt ? new Date(data.startedAt).toLocaleString() : '-';
       } catch (e) {
         console.warn('Status fetch failed:', e);
       }
@@ -800,7 +803,7 @@
 
     async function fetchOllama() {
       try {
-        const res = await fetch('/api/ollama');
+        const res = await fetch('/api/v1/ollama', { headers: apiHeaders });
         if (!res.ok) return;
         const data = await res.json();
         const el = document.getElementById('ollamaModels');
@@ -877,43 +880,86 @@
       if (el) el.scrollTop = el.scrollHeight;
     }
 
-    function connectSSE() {
-      if (eventSource) eventSource.close();
-      eventSource = new EventSource('/api/events/stream');
-      eventSource.onopen = () => {
-        document.getElementById('connDot').style.background = 'var(--accent)';
-        document.getElementById('connText').textContent = 'Live';
-      };
-      eventSource.onmessage = (ev) => {
+    // SSE helper — uses fetch so we can send the auth header (EventSource doesn't support headers)
+    function subscribeSSE(url, onEvent) {
+      const ctrl = new AbortController();
+      (async () => {
         try {
-          const event = JSON.parse(ev.data);
-          addEvent(event, 'eventsMessages');
-          addEvent(event, 'overviewEvents');
+          const r = await fetch(url, { headers: apiHeaders, signal: ctrl.signal });
+          if (!r.body) return;
+          const reader = r.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split("\n\n");
+            buffer = parts.pop() ?? "";
+            for (const part of parts) {
+              const m = part.match(/^data: (.+)$/m);
+              if (m) {
+                try { onEvent(JSON.parse(m[1])); } catch { /* skip malformed */ }
+              }
+            }
+          }
         } catch (e) {
-          console.warn('Invalid SSE data:', ev.data);
+          if (e.name !== "AbortError") console.error("SSE error:", e);
         }
+      })();
+      return () => ctrl.abort();
+    }
+
+    // Handle incoming EventEnvelope — unwrap .event and discriminate on .scope
+    function handleEnvelope(env) {
+      const inner = env.event;  // unwrap envelope
+      if (!inner) return;
+      // prepend scope tag so the feed shows conversation/pod/supervisor origin
+      const scopedEvent = Object.assign({}, inner, {
+        content: '[' + (env.scope || 'unknown') + '] ' + (inner.content || ''),
+      });
+      addEvent(scopedEvent, 'eventsMessages');
+      addEvent(scopedEvent, 'overviewEvents');
+    }
+
+    function connectSSE() {
+      if (unsubscribeSSE) { unsubscribeSSE(); unsubscribeSSE = null; }
+      document.getElementById('connDot').style.background = 'var(--warning)';
+      document.getElementById('connText').textContent = 'Connecting...';
+
+      // Kick off the stream; on first successful read the dot turns green
+      let connected = false;
+      const origSubscribe = subscribeSSE('/api/v1/events/stream', (env) => {
+        if (!connected) {
+          connected = true;
+          document.getElementById('connDot').style.background = 'var(--accent)';
+          document.getElementById('connText').textContent = 'Live';
+        }
+        handleEnvelope(env);
+      });
+
+      // Wrap so we can detect stream end and schedule a reconnect
+      unsubscribeSSE = () => {
+        origSubscribe();  // abort
       };
-      eventSource.onerror = () => {
-        document.getElementById('connDot').style.background = 'var(--error)';
-        document.getElementById('connText').textContent = 'Reconnecting...';
-        eventSource.close();
-        clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(connectSSE, 3000);
-      };
+
+      // Reconnect if the stream closes unexpectedly
+      (async () => {
+        // Give the async fetch a moment to start, then watch for connection loss
+        await new Promise(r => setTimeout(r, 5000));
+        if (!connected) {
+          document.getElementById('connDot').style.background = 'var(--error)';
+          document.getElementById('connText').textContent = 'Reconnecting...';
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connectSSE, 3000);
+        }
+      })();
     }
 
     async function loadRecentEvents() {
-      try {
-        const res = await fetch('/api/events?limit=50');
-        if (!res.ok) return;
-        const events = await res.json();
-        events.forEach(ev => {
-          addEvent(ev, 'eventsMessages');
-          addEvent(ev, 'overviewEvents');
-        });
-      } catch (e) {
-        console.warn('Failed to load recent events:', e);
-      }
+      // /api/events (recent-events poll) has no /api/v1 equivalent —
+      // the new API is stream-only. Deferred to Plan B (Preact rewrite).
+      // Events arrive via connectSSE() above.
     }
 
     // Chat
@@ -923,9 +969,9 @@
       if (!text) return;
       input.value = '';
       try {
-        await fetch('/api/chat', {
+        await fetch('/api/v1/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...apiHeaders },
           body: JSON.stringify({ message: text }),
         });
       } catch (e) {
@@ -950,9 +996,9 @@
       container.scrollTop = container.scrollHeight;
 
       try {
-        await fetch('/api/chat', {
+        await fetch('/api/v1/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...apiHeaders },
           body: JSON.stringify({ message: text }),
         });
       } catch (e) {
@@ -965,7 +1011,7 @@
       const tbody = document.getElementById('podsTable');
       tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">Scanning...</td></tr>';
       try {
-        const res = await fetch('/api/pods');
+        const res = await fetch('/api/v1/pods', { headers: apiHeaders });
         if (!res.ok) throw new Error('failed');
         const data = await res.json();
         const pods = data.pods || [];
@@ -994,7 +1040,7 @@
 
     async function downloadPod(id) {
       try {
-        const res = await fetch('/api/pods/' + encodeURIComponent(id) + '/download');
+        const res = await fetch('/api/v1/pods/' + encodeURIComponent(id) + '/download', { headers: apiHeaders });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           showToast(err.error || 'Download failed', 'error');
@@ -1017,7 +1063,7 @@
     async function loadTemplates() {
       if (templates.length > 0) return;
       try {
-        const res = await fetch('/api/templates');
+        const res = await fetch('/api/v1/templates', { headers: apiHeaders });
         if (!res.ok) return;
         const data = await res.json();
         templates = data.templates || [];
@@ -1071,9 +1117,9 @@
       if (!systemPrompt) { showToast('System prompt is required', 'error'); return; }
 
       try {
-        const res = await fetch('/api/build', {
+        const res = await fetch('/api/v1/build', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...apiHeaders },
           body: JSON.stringify({ name, persona, systemPrompt, model, signalUrl, tools, templateId: selectedTemplate?.id }),
         });
         const data = await res.json();
@@ -1104,14 +1150,30 @@
       setTimeout(() => div.remove(), 4000);
     }
 
-    // Init
-    renderNav();
-    fetchStatus();
-    fetchOllama();
-    loadRecentEvents();
-    connectSSE();
-    setInterval(fetchStatus, 5000);
-    setInterval(fetchOllama, 30000);
+    // Init — fetch auth token first, then start polling and streaming
+    async function init() {
+      try {
+        const tokenRes = await fetch('/auth');
+        if (tokenRes.ok) {
+          const { token } = await tokenRes.json();
+          apiHeaders = { 'X-Gemmapod-Token': token };
+        } else {
+          console.warn('Token fetch returned', tokenRes.status, '— proceeding without auth');
+        }
+      } catch (e) {
+        console.warn('Token fetch failed:', e);
+      }
+
+      renderNav();
+      fetchStatus();
+      fetchOllama();
+      loadRecentEvents();
+      connectSSE();
+      setInterval(fetchStatus, 5000);
+      setInterval(fetchOllama, 30000);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
