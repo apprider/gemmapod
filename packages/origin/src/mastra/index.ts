@@ -13,16 +13,10 @@ export interface MastraOriginConfig {
   uiTools?: Record<string, any>;
 }
 
-let mastraInstance: Mastra | null = null;
-
-export function getMastraInstance(config: MastraOriginConfig): Mastra {
-  if (mastraInstance) {
-    console.log(`[mastra] reusing existing instance`);
-    return mastraInstance;
-  }
-
-  console.log(`[mastra] creating new instance: model=${config.model}, ollamaUrl=${config.ollamaUrl}`);
-
+// One Mastra per chat — caching across calls would bake the first call's
+// sendUiEvent/manifest/tools into every subsequent chat (cross-peer +
+// cross-pod leak). Constructing fresh is cheap (Mastra is a thin wrapper).
+export function createMastra(config: MastraOriginConfig): Mastra {
   const agent = createPodAgent({
     systemPrompt: config.systemPrompt,
     model: config.model,
@@ -33,13 +27,7 @@ export function getMastraInstance(config: MastraOriginConfig): Mastra {
     uiTools: config.uiTools,
   });
 
-  mastraInstance = new Mastra({
+  return new Mastra({
     agents: { "gemmapod-agent": agent },
   });
-
-  return mastraInstance;
-}
-
-export function resetMastraInstance(): void {
-  mastraInstance = null;
 }

@@ -29,7 +29,7 @@ import WebSocket from "ws";
 import { RTCPeerConnection } from "node-datachannel/polyfill";
 import { createRequire } from "node:module";
 import { buildToolRuntime, type VerifiedPodManifest } from "./toolRuntime.js";
-import { getMastraInstance } from "./mastra/index.js";
+import { createMastra } from "./mastra/index.js";
 import { buildCompanionTools } from "./mastra/tools/index.js";
 import type { SupervisorAdapter } from "./supervisorAdapter.js";
 import type { ChatEvent, PodLifecycleEvent } from "./events.js";
@@ -696,7 +696,7 @@ export class PodRuntime {
         await session.sendUiEvent(event, { stream: true });
       };
 
-      const mastra = getMastraInstance({
+      const mastra = createMastra({
         ollamaUrl: this.adapter.ollamaUrl,
         model: modelToUse,
         systemPrompt,
