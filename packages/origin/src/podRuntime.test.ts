@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { EventBus } from "./eventBus.js";
+import { PodRuntime } from "./podRuntime.js";
+import type { SupervisorAdapter } from "./supervisorAdapter.js";
+import type { EventEnvelope } from "./events.js";
+
+function fakeAdapter(bus: EventBus): SupervisorAdapter {
+  return {
+    ollamaUrl: "http://localhost:11434",
+    emitEvent: (env) => bus.publish(env),
+    conversationStore: () => ({} as never),
+  };
+}
+
+const minimalConfig = (podId: string) => ({
+  podId,
+  podDir: `/tmp/${podId}`,
+  manifest: {
+    name: podId,
+    systemPrompt: "test",
+    ownerPublicKey: "",
+    signature: "",
+    raw: {},
+  },
+  signalUrl: "ws://localhost:0/signal",
+  model: "test-model",
+});
+
+test("PodRuntime cannot emit events tagged with another pod's id", async () => {
+  const bus = new EventBus();
+  const adapter = fakeAdapter(bus);
+
+  const podA = new PodRuntime(minimalConfig("A"), adapter);
+  const podB = new PodRuntime(minimalConfig("B"), adapter);
+
+  const aOnly = bus.subscribe({ scope: "pod", podId: "A" });
+  const bOnly = bus.subscribe({ scope: "pod", podId: "B" });
+
+  const aReceived: EventEnvelope[] = [];
+  const bReceived: EventEnvelope[] = [];
+  const drainA = (async () => { for await (const e of aOnly) aReceived.push(e); })();
+  const drainB = (async () => { for await (const e of bOnly) bReceived.push(e); })();
+
+  podA.emitPodEvent({ id: "1", type: "pod_running", message: "hi", timestamp: 0 });
+  podB.emitPodEvent({ id: "2", type: "pod_running", message: "hi", timestamp: 0 });
+
+  await new Promise(r => setTimeout(r, 10));
+  bus.close();
+  await Promise.all([drainA, drainB]);
+
+  assert.equal(aReceived.length, 1);
+  assert.equal(bReceived.length, 1);
+  assert.equal(aReceived[0]!.scope, "pod");
+  if (aReceived[0]!.scope === "pod") assert.equal(aReceived[0]!.podId, "A");
+  if (bReceived[0]!.scope === "pod") assert.equal(bReceived[0]!.podId, "B");
+});
