@@ -149,7 +149,7 @@ export function defaultConversationDbPath(): string {
 }
 
 function cacheKey(podId: string, peerId: string): string {
-  return `${podId} ${peerId}`;
+  return `${podId}\0${peerId}`;
 }
 
 function parseMemory(messagesJson: string, updatedAt: number): ConversationMemory | undefined {
