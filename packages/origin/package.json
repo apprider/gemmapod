@@ -46,6 +46,7 @@
     "dev": "tsx watch src/daemon.ts",
     "start": "tsx src/daemon.ts",
     "build": "tsc -p . && node -e \"require('fs').cpSync('src/dashboard/static','dist/dashboard/static',{recursive:true})\" && chmod +x dist/daemon.js",
+    "test": "tsx --test src/**/*.test.ts",
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {

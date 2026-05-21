@@ -36,6 +36,7 @@
   "scripts": {
     "dev": "tsx src/cli.ts",
     "build": "tsc -p . && chmod +x dist/cli.js",
+    "test": "tsx --test src/**/*.test.ts",
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
