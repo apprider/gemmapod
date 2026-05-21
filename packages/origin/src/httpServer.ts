@@ -1,0 +1,242 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { serve } from "@hono/node-server";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readFile } from "node:fs/promises";
+import { parse as parseToml } from "smol-toml";
+import { tokenAuth, isLoopbackRequest } from "./auth.js";
+import type { Context } from "hono";
+import type { PodRegistry } from "./podRegistry.js";
+import type { EventBus } from "./eventBus.js";
+import type { ConversationStore } from "./conversationStore.js";
+import type { EventFilter } from "./events.js";
+import type { PodRuntimeConfig } from "./podRuntime.js";
+
+export interface HttpServerConfig {
+  token: string;
+  version: string;
+  startedAt: number;
+  pid: number;
+  registry: PodRegistry;
+  bus: EventBus;
+  conversations: ConversationStore;
+  ollamaUrl: string;
+  uiDir?: string;
+  headless?: boolean;
+}
+
+export interface RunningServer {
+  port: number;
+  close(): Promise<void>;
+}
+
+export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningServer> {
+  const app = new Hono();
+
+  app.use("*", cors({
+    origin: (origin) => {
+      if (!origin) return origin;
+      if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) return origin;
+      return null;
+    },
+    allowHeaders: ["Content-Type", "X-Gemmapod-Token"],
+  }));
+
+  // /auth — returns the token to loopback callers only. The ONLY endpoint
+  // that does not require the token (the bundled dashboard fetches its
+  // token here on load).
+  app.get("/auth", (c) => {
+    if (!isLoopbackRequest(c)) return c.json({ error: "not loopback" }, 403);
+    return c.json({ token: cfg.token });
+  });
+
+  // Every /api/v1/* request requires the token.
+  app.use("/api/v1/*", tokenAuth({ token: cfg.token }));
+
+  // ─ Supervisor control plane ─
+  app.get("/api/v1/supervisor", (c) =>
+    c.json({
+      pid: cfg.pid,
+      version: cfg.version,
+      startedAt: cfg.startedAt,
+      podCount: cfg.registry.list().length,
+    }),
+  );
+
+  app.post("/api/v1/supervisor/shutdown", (c) => {
+    setTimeout(() => process.kill(cfg.pid, "SIGINT"), 50);
+    return c.json({ ok: true });
+  });
+
+  // ─ Pod plane ─
+  app.get("/api/v1/pods", (c) =>
+    c.json({
+      pods: cfg.registry.list().map((p) => ({
+        id: p.podId,
+        name: p.manifest.name,
+        dir: p.podDir,
+        model: p.model,
+        signalUrl: p.signalUrl,
+        status: p.status,
+        peers: p.peers.length,
+        lastError: p.lastError,
+      })),
+    }),
+  );
+
+  app.post("/api/v1/pods", async (c) => {
+    const body = await c.req.json<{ dir?: string }>();
+    if (!body.dir) return c.json({ error: "dir required" }, 400);
+    const config = await loadPodConfigFromDir(body.dir);
+    try {
+      await cfg.registry.add(config);
+      return c.json({ ok: true, podId: config.podId }, 201);
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 409);
+    }
+  });
+
+  app.get("/api/v1/pods/:id", (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    return c.json({
+      id: pod.podId,
+      name: pod.manifest.name,
+      dir: pod.podDir,
+      model: pod.model,
+      signalUrl: pod.signalUrl,
+      status: pod.status,
+      lastError: pod.lastError,
+      peers: pod.peers,
+    });
+  });
+
+  app.post("/api/v1/pods/:id/stop", async (c) => {
+    await cfg.registry.remove(c.req.param("id"));
+    return c.json({ ok: true });
+  });
+
+  app.post("/api/v1/pods/:id/restart", async (c) => {
+    const id = c.req.param("id");
+    const pod = cfg.registry.get(id);
+    if (!pod) return c.json({ error: "not found" }, 404);
+    const dir = pod.podDir;
+    await cfg.registry.remove(id);
+    const config = await loadPodConfigFromDir(dir);
+    await cfg.registry.add(config);
+    return c.json({ ok: true });
+  });
+
+  app.get("/api/v1/pods/:id/peers", (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    return c.json({ peers: pod.peers });
+  });
+
+  app.get("/api/v1/pods/:id/peers/:peerId/messages", (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    const peerId = c.req.param("peerId");
+    const conv = cfg.conversations.get(pod.podId, peerId);
+    return c.json({ messages: conv?.messages ?? [], updatedAt: conv?.updatedAt ?? null });
+  });
+
+  app.get("/api/v1/pods/:id/peers/:peerId/events/stream", (c) =>
+    sseStream(c, cfg.bus, {
+      scope: "conversation",
+      podId: c.req.param("id"),
+      peerId: c.req.param("peerId"),
+    }),
+  );
+
+  app.get("/api/v1/pods/:id/events/stream", (c) =>
+    sseStream(c, cfg.bus, { scope: "pod", podId: c.req.param("id") }),
+  );
+
+  app.get("/api/v1/events/stream", (c) => sseStream(c, cfg.bus, { scope: "all" }));
+
+  app.get("/api/v1/ollama", async (c) => {
+    try {
+      const res = await fetch(`${cfg.ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(3000) });
+      if (!res.ok) throw new Error("not ok");
+      const data = (await res.json()) as { models?: Array<{ name: string }> };
+      return c.json({ url: cfg.ollamaUrl, connected: true, models: (data.models ?? []).map((m) => m.name) });
+    } catch {
+      return c.json({ url: cfg.ollamaUrl, connected: false, models: [] });
+    }
+  });
+
+  // ─ Static dashboard ─ (skipped in --headless)
+  if (!cfg.headless) {
+    const staticAbs = cfg.uiDir
+      ? path.resolve(cfg.uiDir)
+      : path.join(path.dirname(fileURLToPath(import.meta.url)), "dashboard", "static");
+    const staticRel = path.relative(process.cwd(), staticAbs) || ".";
+    app.get("/", serveStatic({ path: path.join(staticRel, "index.html") }));
+    app.get("/*", serveStatic({ root: staticRel }));
+  }
+
+  return new Promise<RunningServer>((resolve) => {
+    const server = serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => {
+      const port = (info as { port: number }).port;
+      resolve({
+        port,
+        close: () => new Promise<void>((res) => server.close(() => res())),
+      });
+    });
+  });
+}
+
+function sseStream(_c: Context, bus: EventBus, filter: EventFilter): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(encoder.encode(":ok\n\n"));
+      const sub = bus.subscribe(filter);
+      try {
+        for await (const env of sub) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(env)}\n\n`));
+        }
+      } catch {
+        // subscription closed
+      } finally {
+        controller.close();
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    },
+  });
+}
+
+async function loadPodConfigFromDir(dir: string): Promise<PodRuntimeConfig> {
+  const tomlText = await readFile(path.join(dir, "pod.toml"), "utf8");
+  const raw = parseToml(tomlText) as {
+    name?: string;
+    id?: string;
+    model?: string;
+    system_prompt?: string;
+    transport?: { webrtc?: { signal_url?: string; pod_id?: string } };
+  };
+  const podId = raw.transport?.webrtc?.pod_id ?? raw.id ?? path.basename(dir);
+  return {
+    podId,
+    podDir: path.resolve(dir),
+    manifest: {
+      name: raw.name ?? podId,
+      systemPrompt: raw.system_prompt ?? "",
+      model: raw.model,
+      ownerPublicKey: "",     // populated by manifest verifier at chat time
+      signature: "",
+      raw: raw as Record<string, unknown>,
+    },
+    signalUrl: raw.transport?.webrtc?.signal_url ?? "https://signal.gemmapod.com/signal",
+    model: raw.model ?? "gemma4:e4b",
+  };
+}
