@@ -3,6 +3,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { serve } from "@hono/node-server";
 import { readFile, readdir, stat, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parse as parseToml } from "smol-toml";
 import type { ConversationStore } from "../conversationStore.js";
 import { EventStore } from "./eventStore.js";
@@ -358,8 +359,13 @@ ${toolsSection}
   });
 
   // ── Static dashboard ──
-  app.get("/", serveStatic({ path: "./src/dashboard/static/index.html" }));
-  app.get("/*", serveStatic({ root: "./src/dashboard/static" }));
+  // Anchor to the compiled module location (dist/dashboard/server.js in prod,
+  // src/dashboard/server.ts under tsx in dev) so cwd doesn't matter.
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const staticAbs = path.join(moduleDir, "static");
+  const staticRel = path.relative(process.cwd(), staticAbs) || ".";
+  app.get("/", serveStatic({ path: path.join(staticRel, "index.html") }));
+  app.get("/*", serveStatic({ root: staticRel }));
 
   let server: ReturnType<typeof serve> | null = null;
   let serverPort = 0;
