@@ -152,17 +152,27 @@ export class PodRuntime {
     this.adapter.emitEvent({ scope: "conversation", podId: this.podId, peerId, event });
   }
 
-  private markError(e: unknown, context: string): void {
-    const err = e instanceof Error ? e : new Error(String(e));
-    this._status = "error";
-    this._lastError = err.message;
+  private recordError(e: unknown, context: string, fatal: boolean): void {
+    const message = e instanceof Error ? e.message : String(e);
+    if (fatal) {
+      this._status = "error";
+      this._lastError = message;
+    }
     this.emitPodEvent({
       id: nextId(),
       type: "pod_error",
-      message: `${context}: ${err.message}`,
+      message: `${context}: ${message}`,
       timestamp: Date.now(),
-      metadata: { error: err.message, stack: err.stack, context },
+      metadata: { context, error: message, fatal },
     });
+  }
+
+  private clearLastError(): void {
+    if (this._lastError) {
+      this._lastError = undefined;
+      // Don't flip status back from "stopped" or anything other than "error"
+      if (this._status === "error") this._status = "running";
+    }
   }
 
   async start(): Promise<void> {
@@ -175,18 +185,15 @@ export class PodRuntime {
       message: `starting pod ${this.podId}`,
       timestamp: Date.now(),
     });
-    try {
-      this.connectSignal();
-      this._status = "running";
-      this.emitPodEvent({
-        id: nextId(),
-        type: "pod_running",
-        message: `pod ${this.podId} running`,
-        timestamp: Date.now(),
-      });
-    } catch (e) {
-      this.markError(e, "start");
-    }
+    // connectSignal is fire-and-forget. Real errors arrive via lifecycle events.
+    this.connectSignal();
+    this._status = "running";
+    this.emitPodEvent({
+      id: nextId(),
+      type: "pod_running",
+      message: `pod ${this.podId} running`,
+      timestamp: Date.now(),
+    });
   }
 
   async stop(): Promise<void> {
@@ -269,8 +276,9 @@ export class PodRuntime {
           message: `signaling connected for pod ${this.podId}`,
           timestamp: Date.now(),
         });
+        this.clearLastError();
       } catch (e) {
-        this.markError(e, "signal register");
+        this.recordError(e, "signal register", true);
       }
     });
 
@@ -278,7 +286,7 @@ export class PodRuntime {
       try {
         await this.handleSignalMessage(raw.toString());
       } catch (e) {
-        this.markError(e, "signal message");
+        this.recordError(e, "signal message", false);
       }
     });
 
@@ -320,6 +328,8 @@ export class PodRuntime {
         const { sdp } = await this.acceptPeer(msg.sessionId, msg.sdp);
         this.ws?.send(JSON.stringify({ t: "answer", sessionId: msg.sessionId, sdp } satisfies SignalMsg));
       } catch (e) {
+        const failedPc = this.activePeers.get(msg.sessionId);
+        try { failedPc?.close(); } catch { /* ignore */ }
         this.activePeers.delete(msg.sessionId);
         this.pendingCandidatesBySession.delete(msg.sessionId);
         this.ws?.send(
@@ -329,7 +339,7 @@ export class PodRuntime {
             message: (e as Error).message,
           } satisfies SignalMsg),
         );
-        this.markError(e, `peer accept session=${msg.sessionId}`);
+        this.recordError(e, `peer accept session=${msg.sessionId}`, false);
       }
       return;
     }
@@ -361,7 +371,7 @@ export class PodRuntime {
         try {
           this.connectSignal();
         } catch (e) {
-          this.markError(e, "reconnect");
+          this.recordError(e, "reconnect", true);
         }
       }
     }, wait);
@@ -380,7 +390,7 @@ export class PodRuntime {
         const json = typeof candidate.toJSON === "function" ? candidate.toJSON() : candidate;
         this.ws?.send(JSON.stringify({ t: "candidate", sessionId, candidate: json } satisfies SignalMsg));
       } catch (e) {
-        this.markError(e, `icecandidate session=${sessionId}`);
+        this.recordError(e, `icecandidate session=${sessionId}`, false);
       }
     });
 
@@ -437,18 +447,18 @@ export class PodRuntime {
         });
 
         dc.addEventListener("error", (errEv) => {
-          this.markError((errEv as any)?.error ?? new Error("data channel error"), `dc error session=${sessionId}`);
+          this.recordError((errEv as any)?.error ?? new Error("data channel error"), `dc error session=${sessionId}`, false);
         });
 
         dc.addEventListener("message", async (msgEv) => {
           try {
             await this.handleDartcFrame(session, (msgEv as MessageEvent).data as string);
           } catch (e) {
-            this.markError(e, `dartc frame session=${sessionId}`);
+            this.recordError(e, `dartc frame session=${sessionId}`, false);
           }
         });
       } catch (e) {
-        this.markError(e, `datachannel session=${sessionId}`);
+        this.recordError(e, `datachannel session=${sessionId}`, false);
       }
     });
 
@@ -871,7 +881,7 @@ export class PodRuntime {
           updatedAt: Date.now(),
         });
       } catch (e) {
-        this.markError(e, `conversation persist peerId=${peerId}`);
+        this.recordError(e, `conversation persist peerId=${peerId}`, false);
       }
 
       // Emit assistant response to the bus.
@@ -884,13 +894,16 @@ export class PodRuntime {
           metadata: { conversationId, runId, chunks: chunkCount },
         });
       }
+
+      // Chat completed without throwing — clear any prior recoverable error.
+      this.clearLastError();
     } catch (e) {
       console.error(`[origin] mastra agent failed:`, e);
       if (e instanceof Error) {
         console.error(`[origin] error name: ${e.name}, message: ${e.message}`);
         console.error(`[origin] error stack: ${e.stack}`);
       }
-      this.markError(e, `chat runId=${runId}`);
+      this.recordError(e, `chat runId=${runId}`, false);
       this.emitConversationEvent(peerId, {
         id: `error-${runId}`,
         type: "error",

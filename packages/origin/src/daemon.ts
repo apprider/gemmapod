@@ -141,8 +141,8 @@ function bridgeEventsToDashboard(
           }
         }
         // supervisor scope: not produced by single-pod daemon shim.
+        // activePeerCount synced per-event; totalMessages synced by the 30s interval.
         dashboardState.activePeerCount = runtime.activePeerCount;
-        dashboardState.totalMessages = runtime.totalMessages;
       } catch (e) {
         console.warn(`[origin] dashboard bridge error:`, (e as Error).message);
       }
