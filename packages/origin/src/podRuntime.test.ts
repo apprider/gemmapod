@@ -4,12 +4,13 @@ import { EventBus } from "./eventBus.js";
 import { PodRuntime } from "./podRuntime.js";
 import type { SupervisorAdapter } from "./supervisorAdapter.js";
 import type { EventEnvelope } from "./events.js";
+import type { ConversationStore } from "./conversationStore.js";
 
 function fakeAdapter(bus: EventBus): SupervisorAdapter {
   return {
     ollamaUrl: "http://localhost:11434",
     emitEvent: (env) => bus.publish(env),
-    conversationStore: () => ({} as never),
+    conversationStore: () => ({}) as unknown as ConversationStore,
   };
 }
 

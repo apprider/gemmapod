@@ -1,6 +1,11 @@
 import type { SupervisorAdapter } from "./supervisorAdapter.js";
 import type { ChatEvent, PodLifecycleEvent } from "./events.js";
 
+let counter = 0;
+function nextId(): string {
+  return `${Date.now()}-${counter++}`;
+}
+
 export interface SignedPodManifest {
   name: string;
   systemPrompt: string;
@@ -58,6 +63,7 @@ export class PodRuntime {
   }
 
   async start(): Promise<void> {
+    if (this._status === "starting" || this._status === "running") return;
     this._status = "starting";
     this.emitPodEvent({
       id: nextId(),
@@ -76,6 +82,7 @@ export class PodRuntime {
   }
 
   async stop(): Promise<void> {
+    if (this._status === "stopped") return;
     this._status = "stopped";
     this._peers.clear();
     this.emitPodEvent({
@@ -85,9 +92,4 @@ export class PodRuntime {
       timestamp: Date.now(),
     });
   }
-}
-
-let counter = 0;
-function nextId(): string {
-  return `${Date.now()}-${counter++}`;
 }
