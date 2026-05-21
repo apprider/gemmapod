@@ -1,0 +1,159 @@
+import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { parse as parseToml } from "smol-toml";
+import { createRequire } from "node:module";
+import { EventBus } from "./eventBus.js";
+import { PodRegistry } from "./podRegistry.js";
+import { ConversationStore } from "./conversationStore.js";
+import { StateStore } from "./stateStore.js";
+import { acquireDiscovery, releaseDiscovery, DEFAULT_DISCOVERY_PATH } from "./discovery.js";
+import { startHttpServer, type RunningServer } from "./httpServer.js";
+import type { SupervisorAdapter } from "./supervisorAdapter.js";
+import type { EventEnvelope } from "./events.js";
+import type { PodRuntimeConfig } from "./podRuntime.js";
+
+const require = createRequire(import.meta.url);
+const { version: ORIGIN_VERSION } = require("../package.json") as { version: string };
+
+export interface SupervisorConfig {
+  ollamaUrl?: string;
+  uiDir?: string;
+  headless?: boolean;
+  discoveryPath?: string;
+}
+
+export class Supervisor {
+  readonly bus = new EventBus();
+  readonly conversations = new ConversationStore();
+  readonly state = new StateStore();
+  readonly registry: PodRegistry;
+  private server: RunningServer | null = null;
+  private readonly discoveryPath: string;
+  private readonly cfg: Required<Pick<SupervisorConfig, "ollamaUrl" | "headless">> & SupervisorConfig;
+
+  constructor(cfg: SupervisorConfig = {}) {
+    this.cfg = {
+      ollamaUrl: cfg.ollamaUrl ?? process.env.OLLAMA_URL ?? "http://localhost:11434",
+      headless: cfg.headless ?? false,
+      uiDir: cfg.uiDir,
+      discoveryPath: cfg.discoveryPath ?? DEFAULT_DISCOVERY_PATH,
+    };
+    this.discoveryPath = this.cfg.discoveryPath!;
+    const adapter: SupervisorAdapter = {
+      ollamaUrl: this.cfg.ollamaUrl,
+      emitEvent: (env: EventEnvelope) => this.bus.publish(env),
+      conversationStore: () => this.conversations,
+    };
+    this.registry = new PodRegistry(adapter, this.state);
+  }
+
+  async start(): Promise<void> {
+    // Generate token first so we only boot the HTTP server once.
+    const token = randomBytes(32).toString("hex");
+    const startedAt = Date.now();
+    this.server = await startHttpServer({
+      token,
+      version: ORIGIN_VERSION,
+      startedAt,
+      pid: process.pid,
+      registry: this.registry,
+      bus: this.bus,
+      conversations: this.conversations,
+      ollamaUrl: this.cfg.ollamaUrl,
+      uiDir: this.cfg.uiDir,
+      headless: this.cfg.headless,
+    });
+    acquireDiscovery({
+      path: this.discoveryPath,
+      pid: process.pid,
+      port: this.server.port,
+      token,
+      version: ORIGIN_VERSION,
+    });
+    this.bus.publish({
+      scope: "supervisor",
+      event: {
+        id: `${Date.now()}`,
+        type: "supervisor_ready",
+        message: `supervisor ready at http://localhost:${this.server.port}`,
+        timestamp: Date.now(),
+      },
+    });
+
+    // Register signal/error handlers inside start() — not at module scope —
+    // so test harnesses creating multiple Supervisors don't pollute the
+    // process with duplicates.
+    process.on("uncaughtException", (e) => console.error("[supervisor] uncaught:", e));
+    process.on("unhandledRejection", (e) => console.error("[supervisor] unhandled rejection:", e));
+    const shutdown = async (): Promise<void> => {
+      try { await this.shutdown(); } finally { process.exit(0); }
+    };
+    process.on("SIGINT", () => { void shutdown(); });
+    process.on("SIGTERM", () => { void shutdown(); });
+  }
+
+  port(): number {
+    if (!this.server) throw new Error("supervisor not started");
+    return this.server.port;
+  }
+
+  async addPodFromDir(dir: string): Promise<string> {
+    const config = await loadPodConfigFromDir(dir);
+    await this.registry.add(config);
+    return config.podId;
+  }
+
+  async resumeFromStateFile(): Promise<string[]> {
+    const snapshot = this.state.read();
+    const added: string[] = [];
+    for (const p of snapshot.pods) {
+      try {
+        await this.addPodFromDir(p.podDir);
+        added.push(p.podId);
+      } catch (e) {
+        console.warn(`[supervisor] resume failed for ${p.podId}: ${(e as Error).message}`);
+      }
+    }
+    return added;
+  }
+
+  async shutdown(): Promise<void> {
+    this.bus.publish({
+      scope: "supervisor",
+      event: { id: `${Date.now()}`, type: "supervisor_stopping", message: "shutdown", timestamp: Date.now() },
+    });
+    await this.registry.shutdown();
+    if (this.server) await this.server.close();
+    this.bus.close();
+    releaseDiscovery(this.discoveryPath);
+  }
+}
+
+// NOTE: duplicated in httpServer.ts. Moving to a shared module is out of
+// scope for Phase A7 — see plan A8+.
+async function loadPodConfigFromDir(dir: string): Promise<PodRuntimeConfig> {
+  const tomlText = await readFile(path.join(dir, "pod.toml"), "utf8");
+  const raw = parseToml(tomlText) as {
+    name?: string;
+    id?: string;
+    model?: string;
+    system_prompt?: string;
+    transport?: { webrtc?: { signal_url?: string; pod_id?: string } };
+  };
+  const podId = raw.transport?.webrtc?.pod_id ?? raw.id ?? path.basename(dir);
+  return {
+    podId,
+    podDir: path.resolve(dir),
+    manifest: {
+      name: raw.name ?? podId,
+      systemPrompt: raw.system_prompt ?? "",
+      model: raw.model,
+      ownerPublicKey: "",
+      signature: "",
+      raw: raw as Record<string, unknown>,
+    },
+    signalUrl: raw.transport?.webrtc?.signal_url ?? "https://signal.gemmapod.com/signal",
+    model: raw.model ?? "gemma4:e4b",
+  };
+}
