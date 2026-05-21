@@ -115,10 +115,10 @@ async function handleChat(
   const toolRuntime = buildToolRuntime(req.signedManifestB64, state.selectedPodId);
   const modelToUse = state.selectedModel || toolRuntime.manifest?.model || "gemma4:e4b";
   const conversationId = req.conversation_id ?? session.conversationId ?? `session:${session.originKey.publicKey}`;
+  const peerId = conversationId;  // today's "conversationId" maps to spec's "peerId"
   const runId = req.request_id;
   const messageId = `${runId}:assistant`;
-  const memoryKey = conversationId ? conversationMemoryKey(state.selectedPodId, conversationId) : null;
-  const remembered = memoryKey ? state.conversations.get(memoryKey)?.messages ?? [] : [];
+  const remembered = state.conversations.get(state.selectedPodId, peerId)?.messages ?? [];
   const incomingMessages = req.messages.filter((m) => m.role !== "system");
   const conversationMessages =
     incomingMessages.length > 1 || remembered.length === 0
@@ -375,13 +375,11 @@ async function handleChat(
     }
 
     // ── Persist conversation ──
-    if (memoryKey) {
-      state.conversations.set(memoryKey, {
-        messages: [...conversationMessages, { role: "assistant", content: assistantContent }]
-          .slice(-MAX_CONVERSATION_MESSAGES),
-        updatedAt: Date.now(),
-      });
-    }
+    state.conversations.set(state.selectedPodId, peerId, {
+      messages: [...conversationMessages, { role: "assistant", content: assistantContent }]
+        .slice(-MAX_CONVERSATION_MESSAGES),
+      updatedAt: Date.now(),
+    });
 
     // Push assistant response to dashboard
     if (assistantContent) {
@@ -744,10 +742,6 @@ function publicKeyFromAgent(from: string, payload: unknown): string | null {
   const agentId = (payload as DartcHelloPayload | undefined)?.agent_id;
   const payloadKey = agentId?.split(":").at(-1);
   return payloadKey && /^[0-9a-f]{64}$/i.test(payloadKey) ? payloadKey : null;
-}
-
-function conversationMemoryKey(podId: string, conversationId: string): string {
-  return `${podId}:${conversationId}`;
 }
 
 function agentCardForSession(session: DartcPeerSession, state: DaemonState): A2AAgentCard {
