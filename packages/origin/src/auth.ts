@@ -16,11 +16,32 @@ export function tokenAuth(cfg: AuthConfig): MiddlewareHandler {
 }
 
 export function isLoopbackRequest(c: Context): boolean {
-  const host = c.req.header("Host") ?? "";
-  const hostname = host.split(":")[0]!;
-  if (hostname !== "127.0.0.1" && hostname !== "localhost") return false;
-  const origin = c.req.header("Origin");
+  return hostIsLoopback(c.req.header("Host")) && originIsLoopback(c.req.header("Origin"));
+}
+
+function hostIsLoopback(host: string | undefined): boolean {
+  if (!host) return false;
+  const hostname = extractHostname(host);
+  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
+}
+
+function originIsLoopback(origin: string | undefined): boolean {
   if (!origin) return true;  // CLI / no-origin client
-  const originHost = origin.replace(/^https?:\/\//, "").split(":")[0]!;
-  return originHost === "127.0.0.1" || originHost === "localhost";
+  try {
+    const hostname = new URL(origin).hostname;
+    return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+
+function extractHostname(hostHeader: string): string {
+  // IPv6 literal: "[::1]:8080" or "[::1]"
+  if (hostHeader.startsWith("[")) {
+    const end = hostHeader.indexOf("]");
+    return end > 0 ? hostHeader.slice(1, end) : hostHeader;
+  }
+  // IPv4 / hostname: "127.0.0.1:8080" or "localhost"
+  const colon = hostHeader.indexOf(":");
+  return colon === -1 ? hostHeader : hostHeader.slice(0, colon);
 }
