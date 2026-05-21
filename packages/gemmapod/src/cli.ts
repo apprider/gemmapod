@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { cmdCreate } from "./commands/create.js";
-import { cmdRun } from "./commands/run.js";
+import { runCommand } from "./commands/run.js";
 import { cmdRebuild } from "./commands/rebuild.js";
+import { listCommand } from "./commands/list.js";
+import { stopCommand } from "./commands/stop.js";
+import { logsCommand } from "./commands/logs.js";
+import { startCommand } from "./commands/start.js";
 
 function fail(e: Error): never {
   console.error("gemmapod:", e.message);
@@ -22,15 +26,43 @@ program
 
 program
   .command("run <dir-or-toml>")
-  .description("Start the origin daemon for a pod directory or pod.toml file.")
-  .option("--model <name>", "override Ollama model")
-  .option("--no-dashboard", "skip opening the local dashboard")
-  .action((arg: string, opts: { model?: string; dashboard?: boolean }) => cmdRun(arg, opts).catch(fail));
+  .description("Start a pod — attaches to a running supervisor or spawns one in the foreground.")
+  .action((arg: string) => runCommand({ podPathOrToml: arg }).catch(fail));
 
 program
   .command("rebuild <dir-or-toml>")
   .description("Re-sign and rebuild agent.html after editing pod.toml.")
   .option("--out <path>", "override output .html path")
   .action((arg: string, opts: { out?: string }) => cmdRebuild(arg, opts).catch(fail));
+
+program
+  .command("list")
+  .alias("ls")
+  .description("List pods registered with the running supervisor.")
+  .action(listCommand);
+
+program
+  .command("stop [pod]")
+  .description("Stop a pod, or (with no arg) shut down the supervisor.")
+  .action((pod?: string) => stopCommand(pod));
+
+program
+  .command("logs <pod>")
+  .option("-f, --follow", "Stream events as they arrive")
+  .description("Print recent pod-scoped events.")
+  .action((pod: string, opts: { follow?: boolean }) =>
+    logsCommand({ podId: pod, follow: opts.follow }),
+  );
+
+program
+  .command("start")
+  .option("--detach", "Run the supervisor in the background")
+  .option("--resume", "Resume pods from ~/.gemmapod/state.json")
+  .option("--headless", "Do not serve a dashboard UI")
+  .option("--ui-dir <path>", "Serve a custom dashboard from this directory")
+  .description("Start the supervisor (with no pods).")
+  .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; uiDir?: string }) =>
+    startCommand(opts),
+  );
 
 program.parseAsync();
