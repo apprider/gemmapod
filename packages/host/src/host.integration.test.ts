@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { Supervisor } from "./supervisor.js";
+import { Host } from "./host.js";
 
 function writePod(baseDir: string, id: string): string {
   const dir = join(baseDir, id);
@@ -21,9 +21,9 @@ pod_id = "${id}"
 
 test("two pods registered, /api/v1/pods returns both, removal works", async () => {
   const tmp = mkdtempSync(join(tmpdir(), "gemmapod-it-"));
-  const discPath = join(tmp, "supervisor.json");
-  process.env.GEMMAPOD_ORIGIN_DB = join(tmp, "test.sqlite");
-  const sup = new Supervisor({ discoveryPath: discPath, headless: true });
+  const discPath = join(tmp, "host.json");
+  process.env.GEMMAPOD_HOST_DB = join(tmp, "test.sqlite");
+  const sup = new Host({ discoveryPath: discPath, headless: true });
   try {
     await sup.start();
     const dirA = writePod(tmp, "podA");
@@ -47,6 +47,6 @@ test("two pods registered, /api/v1/pods returns both, removal works", async () =
   } finally {
     await sup.shutdown();
     rmSync(tmp, { recursive: true, force: true });
-    delete process.env.GEMMAPOD_ORIGIN_DB;
+    delete process.env.GEMMAPOD_HOST_DB;
   }
 });

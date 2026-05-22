@@ -98,8 +98,8 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
   // Every /api/v1/* request requires the token.
   app.use("/api/v1/*", tokenAuth({ token: cfg.token }));
 
-  // ─ Supervisor control plane ─
-  app.get("/api/v1/supervisor", (c) =>
+  // ─ Host control plane ─
+  app.get("/api/v1/host", (c) =>
     c.json({
       pid: cfg.pid,
       version: cfg.version,
@@ -108,7 +108,7 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
     }),
   );
 
-  app.post("/api/v1/supervisor/shutdown", (c) => {
+  app.post("/api/v1/host/shutdown", (c) => {
     setTimeout(() => process.kill(cfg.pid, "SIGINT"), 50);
     return c.json({ ok: true });
   });
@@ -232,7 +232,7 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
   // tryBindPorts probes ports with a raw net.createServer(), then we close
   // and hand the chosen port to @hono/node-server. There is a tiny race
   // where another process could grab the port in the gap — acceptable for
-  // our single-machine, user-local supervisor where a collision would be
+  // our single-machine, user-local host where a collision would be
   // caught by the second bind below failing loudly.
   const candidates = cfg.portCandidates ?? defaultPortCandidates();
   const probe = await tryBindPorts(candidates);

@@ -19,7 +19,7 @@ program
   .name("gemmapod")
   .description(
     "Create, build, run, and manage signed GemmaPod AI agent capsules. " +
-    "Start the supervisor with `start`, attach pods with `run`, " +
+    "Start the Host with `start`, attach pods with `run`, " +
     "stop everything with `stop` (no args) or `kill`.",
   );
 
@@ -32,9 +32,9 @@ program
 program
   .command("run <dir-or-toml>")
   .description(
-    "Add a pod to the running supervisor (starts one in the foreground if none is running).",
+    "Add a pod to the running host (starts one in the foreground if none is running).",
   )
-  .option("--port <n>", "supervisor port to use when starting a new one", (v) => parseInt(v, 10))
+  .option("--port <n>", "host port to use when starting a new one", (v) => parseInt(v, 10))
   .option("--once", "fail fast if signaling doesn't connect within 10s (CI mode)")
   .option("--model <name>", "Ollama model override (skips the interactive picker)")
   .action((arg: string, opts: { port?: number; once?: boolean; model?: string }) =>
@@ -50,19 +50,19 @@ program
 program
   .command("list")
   .alias("ls")
-  .description("List pods registered with the running supervisor.")
+  .description("List pods registered with the running host.")
   .action(listCommand);
 
 program
   .command("stop [pod]")
   .description(
-    "Stop one pod by id, or — with no args — shut down the whole supervisor.",
+    "Stop one pod by id, or — with no args — shut down the whole host.",
   )
   .action((pod?: string) => stopCommand(pod));
 
 program
   .command("kill")
-  .description("Shut down the running supervisor (alias for `stop` with no args).")
+  .description("Shut down the running host (alias for `stop` with no args).")
   .action(() => stopCommand());
 
 program
@@ -75,19 +75,19 @@ program
 
 program
   .command("start")
-  .option("--detach", "Run the supervisor in the background")
+  .option("--detach", "Run the host in the background")
   .option("--resume", "Resume pods from ~/.gemmapod/state.json")
   .option("--headless", "Do not serve a dashboard UI")
   .option("--ui-dir <path>", "Serve a custom dashboard from this directory")
-  .option("--port <n>", "Supervisor port (default tries 57447..57456)", (v) => parseInt(v, 10))
-  .description("Start the supervisor (with no pods).")
+  .option("--port <n>", "Host port (default tries 57447..57456)", (v) => parseInt(v, 10))
+  .description("Start the Host (with no pods).")
   .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; uiDir?: string; port?: number }) =>
     startCommand(opts),
   );
 
 program
   .command("status")
-  .description("Probe supervisor, Ollama, and signaling broker; print a runtime status table.")
+  .description("Probe host, Ollama, and signaling broker; print a runtime status table.")
   .action(() => statusCommand().catch(fail));
 
 program.parseAsync();

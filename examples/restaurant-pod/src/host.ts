@@ -1,7 +1,7 @@
-// Simulated restaurant origin — prints the DartcUiEvent stream a real
-// origin daemon would emit over `gemmapod.ui.event`. The events here are
+// Simulated restaurant host — prints the DartcUiEvent stream a real
+// host would emit over `gemmapod.ui.event`. The events here are
 // the **payloads** (`schema: "dartc.ui.event/0.1"`, `event: DartcUiEvent`);
-// in production a real origin wraps each in a signed DARTC envelope and
+// in production a real host wraps each in a signed DARTC envelope and
 // sends them on the WebRTC data channel.
 //
 // Run:  pnpm start

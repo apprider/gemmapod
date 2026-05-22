@@ -1,5 +1,5 @@
-import { findLiveSupervisor } from "../lib/discovery.js";
-import { SupervisorClient } from "../lib/supervisorClient.js";
+import { findLiveHost } from "../lib/discovery.js";
+import { HostClient } from "../lib/hostClient.js";
 
 interface Row {
   label: string;
@@ -9,21 +9,21 @@ interface Row {
 
 export async function statusCommand(): Promise<void> {
   const rows: Row[] = [];
-  const disc = await findLiveSupervisor();
+  const disc = await findLiveHost();
   if (!disc) {
-    rows.push({ label: "Supervisor", ok: false, detail: "not running" });
+    rows.push({ label: "Host", ok: false, detail: "not running" });
     rows.push({ label: "Discovery file", ok: false, detail: "absent" });
-    rows.push({ label: "Ollama", ok: false, detail: "not probed (supervisor down)" });
-    rows.push({ label: "Signal broker", ok: false, detail: "not probed (supervisor down)" });
+    rows.push({ label: "Ollama", ok: false, detail: "not probed (host down)" });
+    rows.push({ label: "Signal broker", ok: false, detail: "not probed (host down)" });
     print(rows);
     process.exitCode = 1;
     return;
   }
 
-  rows.push({ label: "Supervisor", ok: true, detail: `running (pid ${disc.pid}, port ${disc.port})` });
-  rows.push({ label: "Discovery file", ok: true, detail: "~/.gemmapod/supervisor.json" });
+  rows.push({ label: "Host", ok: true, detail: `running (pid ${disc.pid}, port ${disc.port})` });
+  rows.push({ label: "Discovery file", ok: true, detail: "~/.gemmapod/host.json" });
 
-  const client = new SupervisorClient(disc);
+  const client = new HostClient(disc);
 
   try {
     const r = await fetch(`http://127.0.0.1:${disc.port}/api/v1/ollama`, {

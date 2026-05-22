@@ -1,7 +1,7 @@
 // gemmapod-origin: per-pod runtime.
 //
 // Owns one pod's signaling WSS, its WebRTC PeerConnections, and the chat
-// proxy to Ollama. The supervisor instantiates one PodRuntime per pod; the
+// proxy to Ollama. The host instantiates one PodRuntime per pod; the
 // runtime is the only thing that knows its own podId. All events leave the
 // runtime through emitPodEvent / emitConversationEvent which stamp the
 // bound podId — runtimes cannot publish events tagged with a sibling's id.
@@ -31,7 +31,7 @@ import { createRequire } from "node:module";
 import { buildToolRuntime, type PodEventsConfig, type VerifiedPodManifest } from "./toolRuntime.js";
 import { createMastra } from "./mastra/index.js";
 import { buildCompanionTools } from "./mastra/tools/index.js";
-import type { SupervisorAdapter } from "./supervisorAdapter.js";
+import type { HostAdapter } from "./hostAdapter.js";
 import type { ChatEvent, PodLifecycleEvent } from "./events.js";
 
 let counter = 0;
@@ -114,7 +114,7 @@ export interface PeerSession {
 export class PodRuntime {
   readonly podId: string;
   readonly podDir: string;
-  private readonly adapter: SupervisorAdapter;
+  private readonly adapter: HostAdapter;
   private readonly config: PodRuntimeConfig;
   private _status: PodStatus = "stopped";
   private _peers = new Map<string, PeerSession>();
@@ -134,7 +134,7 @@ export class PodRuntime {
   private inflightChats = new Set<AbortController>();
   private stopping = false;
 
-  constructor(config: PodRuntimeConfig, adapter: SupervisorAdapter) {
+  constructor(config: PodRuntimeConfig, adapter: HostAdapter) {
     this.podId = config.podId;
     this.podDir = config.podDir;
     this.config = config;
@@ -327,11 +327,11 @@ export class PodRuntime {
       return;
     }
     if (msg.t === "registered") {
-      console.log(`[origin] registered for pod ${msg.podId}`);
+      console.log(`[host] registered for pod ${msg.podId}`);
       return;
     }
     if (msg.t === "offer") {
-      console.log(`[origin] offer session=${msg.sessionId} (${msg.sdp.length} bytes)`);
+      console.log(`[host] offer session=${msg.sessionId} (${msg.sdp.length} bytes)`);
       try {
         const { sdp } = await this.acceptPeer(msg.sessionId, msg.sdp);
         this.ws?.send(JSON.stringify({ t: "answer", sessionId: msg.sessionId, sdp } satisfies SignalMsg));
@@ -360,12 +360,12 @@ export class PodRuntime {
         return;
       }
       pc.addIceCandidate(msg.candidate).catch((e) => {
-        console.warn(`[origin] failed to add ICE candidate session=${msg.sessionId}:`, e);
+        console.warn(`[host] failed to add ICE candidate session=${msg.sessionId}:`, e);
       });
       return;
     }
     if (msg.t === "error") {
-      console.warn(`[origin] cloud error: ${msg.message}`);
+      console.warn(`[host] cloud error: ${msg.message}`);
     }
   }
 
@@ -396,14 +396,14 @@ export class PodRuntime {
     this._signalLastError = msg;
     if (this._signalDownLoggedAt === null) {
       this._signalDownLoggedAt = Date.now();
-      console.warn(`[origin] signal unreachable: ${this.config.signalUrl} — ${msg}. Will retry quietly.`);
+      console.warn(`[host] signal unreachable: ${this.config.signalUrl} — ${msg}. Will retry quietly.`);
     }
   }
 
   private markSignalUp(): void {
     this._signalState = "open";
     if (this._signalDownLoggedAt !== null) {
-      console.log(`[origin] signal reconnected after ${Math.round((Date.now() - this._signalDownLoggedAt) / 1000)}s`);
+      console.log(`[host] signal reconnected after ${Math.round((Date.now() - this._signalDownLoggedAt) / 1000)}s`);
       this._signalDownLoggedAt = null;
     }
     this._signalLastError = undefined;
@@ -433,7 +433,7 @@ export class PodRuntime {
     pc.addEventListener("datachannel", (ev) => {
       try {
         const dc = (ev as RTCDataChannelEvent).channel;
-        console.log(`[origin] data channel created: ${dc.label} (${dc.readyState})`);
+        console.log(`[host] data channel created: ${dc.label} (${dc.readyState})`);
         const session = this.createDartcPeerSession(dc);
         const announcePeer = () => {
           this._peers.set(sessionId, {
@@ -450,7 +450,7 @@ export class PodRuntime {
           });
         };
         const sendHello = () => {
-          console.log(`[origin] data channel open: ${dc.label}`);
+          console.log(`[host] data channel open: ${dc.label}`);
           session.sendDartc<DartcHelloPayload>("dartc.hello", {
             role: "origin",
             pod_id: this.podId,
@@ -458,7 +458,7 @@ export class PodRuntime {
             protocol_versions: { dartc: "0.2", a2a: "0.2.2" },
             supported_topics: ["dartc.*", "gemmapod.chat.*", "gemmapod.ui.event", "a2a.discovery"],
           }, { requires_ack: true }).catch((e) => {
-            console.error("[origin] failed to send DARTC hello:", e);
+            console.error("[host] failed to send DARTC hello:", e);
           });
         };
         if (dc.readyState === "open") {
@@ -550,7 +550,7 @@ export class PodRuntime {
     try {
       envelope = parseEnvelope(raw);
     } catch (e) {
-      console.warn("[origin] rejected non-DARTC frame:", (e as Error).message);
+      console.warn("[host] rejected non-DARTC frame:", (e as Error).message);
       await session.sendDartc("dartc.error", {
         code: "invalid_frame",
         message: "invalid DARTC frame",
@@ -561,7 +561,7 @@ export class PodRuntime {
 
     const publicKey = session.visitorPublicKey ?? publicKeyFromAgent(envelope.from, envelope.payload);
     if (!publicKey || !(await this.verifyDartc(envelope, publicKey))) {
-      console.warn("[origin] rejected DARTC frame: invalid visitor signature");
+      console.warn("[host] rejected DARTC frame: invalid visitor signature");
       await session.sendDartc("dartc.error", {
         code: "bad_signature",
         message: "invalid DARTC signature",
@@ -576,7 +576,7 @@ export class PodRuntime {
       session.conversationId = payload?.conversation_id;
       session.signedManifestB64 = payload?.signedManifestB64;
       if (session.conversationId) {
-        console.log(`[origin] attached DARTC peer to conversation ${session.conversationId}`);
+        console.log(`[host] attached DARTC peer to conversation ${session.conversationId}`);
       }
       if (payload?.pod_id && payload.pod_id !== this.podId) {
         await session.sendDartc("dartc.error", {
@@ -610,7 +610,7 @@ export class PodRuntime {
       const payload = envelope.payload as A2ADiscoveryPayload | undefined;
       if (payload?.kind === "AgentCard") {
         session.peerAgentCard = payload.card;
-        console.log(`[origin] received A2A Agent Card: ${payload.card.name}`);
+        console.log(`[host] received A2A Agent Card: ${payload.card.name}`);
       }
       return;
     }
@@ -625,7 +625,7 @@ export class PodRuntime {
         return;
       }
       payload.signedManifestB64 ??= session.signedManifestB64;
-      console.log(`[origin] DARTC chat request id=${payload.request_id}`);
+      console.log(`[host] DARTC chat request id=${payload.request_id}`);
       await this.routeChatToOllama(payload, session);
       return;
     }
@@ -660,7 +660,7 @@ export class PodRuntime {
     this.inflightChats.add(abortController);
 
     console.log(
-      `[origin] chat request using model: ${modelToUse} (${conversationMessages.length} messages, ${toolRuntime.tools.length} signed tools, conversation=${conversationId ?? "none"})`,
+      `[host] chat request using model: ${modelToUse} (${conversationMessages.length} messages, ${toolRuntime.tools.length} signed tools, conversation=${conversationId ?? "none"})`,
     );
 
     try {
@@ -753,16 +753,16 @@ export class PodRuntime {
         content: m.content,
       }));
 
-      console.log(`[origin] calling agent.stream() with ${mastraMessages.length} messages`);
+      console.log(`[host] calling agent.stream() with ${mastraMessages.length} messages`);
       const response = await agent.stream(mastraMessages);
-      console.log(`[origin] agent.stream() returned, keys: ${Object.keys(response).join(", ")}`);
+      console.log(`[host] agent.stream() returned, keys: ${Object.keys(response).join(", ")}`);
 
       let assistantContent = "";
       let chunkCount = 0;
 
       // ── Strategy 1: try textStream (simplest text-only stream) ──
       if (response.textStream) {
-        console.log(`[origin] using textStream for reading`);
+        console.log(`[host] using textStream for reading`);
         const textReader = response.textStream.getReader();
         try {
           while (true) {
@@ -782,7 +782,7 @@ export class PodRuntime {
 
       // ── Strategy 2: fallback to fullStream if textStream yielded nothing ──
       if (chunkCount === 0 && response.fullStream) {
-        console.log(`[origin] textStream empty, falling back to fullStream`);
+        console.log(`[host] textStream empty, falling back to fullStream`);
         const reader = response.fullStream.getReader();
         try {
           while (true) {
@@ -792,14 +792,14 @@ export class PodRuntime {
 
             if (value && typeof value === "object") {
               const chunk = value as any;
-              console.log(`[origin] fullStream chunk type=${chunk.type}`);
+              console.log(`[host] fullStream chunk type=${chunk.type}`);
 
               if (chunk.type === "text-delta" && chunk.textDelta) {
                 chunkCount++;
                 assistantContent += chunk.textDelta;
                 await streamDelta(session, conversationId, runId, messageId, chunk.textDelta, chunkCount);
               } else if (chunk.type === "tool-call") {
-                console.log(`[origin] tool call: ${chunk.toolName}`);
+                console.log(`[host] tool call: ${chunk.toolName}`);
                 this.emitConversationEvent(peerId, {
                   id: `tool-${chunk.toolCallId}`,
                   type: "tool_call",
@@ -843,26 +843,26 @@ export class PodRuntime {
 
       // ── Strategy 3: fallback to response.text promise ──
       if (chunkCount === 0 && response.text) {
-        console.log(`[origin] streams empty, falling back to response.text promise`);
+        console.log(`[host] streams empty, falling back to response.text promise`);
         try {
           const fullText = await response.text;
           if (fullText) {
             chunkCount = 1;
             assistantContent = fullText;
             await streamDelta(session, conversationId, runId, messageId, fullText, 1);
-            console.log(`[origin] response.text resolved to ${fullText.length} chars`);
+            console.log(`[host] response.text resolved to ${fullText.length} chars`);
           } else {
-            console.warn(`[origin] response.text resolved to empty string`);
+            console.warn(`[host] response.text resolved to empty string`);
           }
         } catch (e) {
-          console.error(`[origin] response.text rejected:`, e);
+          console.error(`[host] response.text rejected:`, e);
         }
       }
 
-      console.log(`[origin] chat done (chunks: ${chunkCount}, content length: ${assistantContent.length})`);
+      console.log(`[host] chat done (chunks: ${chunkCount}, content length: ${assistantContent.length})`);
 
       if (chunkCount === 0) {
-        console.warn(`[origin] WARNING: zero chunks received from model. All streaming strategies failed.`);
+        console.warn(`[host] WARNING: zero chunks received from model. All streaming strategies failed.`);
       }
 
       // ── UI: finalize ──
@@ -937,10 +937,10 @@ export class PodRuntime {
       // Chat completed without throwing — clear any prior recoverable error.
       this.clearLastError();
     } catch (e) {
-      console.error(`[origin] mastra agent failed:`, e);
+      console.error(`[host] mastra agent failed:`, e);
       if (e instanceof Error) {
-        console.error(`[origin] error name: ${e.name}, message: ${e.message}`);
-        console.error(`[origin] error stack: ${e.stack}`);
+        console.error(`[host] error name: ${e.name}, message: ${e.message}`);
+        console.error(`[host] error stack: ${e.stack}`);
       }
       this.recordError(e, `chat runId=${runId}`, false);
       this.emitConversationEvent(peerId, {
@@ -969,7 +969,7 @@ export class PodRuntime {
           request_id: req.request_id,
         });
       } catch (notifyErr) {
-        console.warn(`[origin] failed to notify visitor of chat error:`, notifyErr);
+        console.warn(`[host] failed to notify visitor of chat error:`, notifyErr);
       }
     } finally {
       this.inflightChats.delete(abortController);
@@ -1051,7 +1051,7 @@ async function streamDelta(
   chunkCount: number,
 ): Promise<void> {
   if (chunkCount === 1) {
-    console.log(`[origin] first content chunk: ${JSON.stringify(delta.slice(0, 80))}`);
+    console.log(`[host] first content chunk: ${JSON.stringify(delta.slice(0, 80))}`);
     await sendCompanionEvent(session, conversationId, runId, "companion.react", {
       mood: "presenting",
       stage: "presenting-left",

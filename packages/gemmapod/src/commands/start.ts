@@ -1,4 +1,4 @@
-import { findLiveSupervisor } from "../lib/discovery.js";
+import { findLiveHost } from "../lib/discovery.js";
 import { spawn } from "node:child_process";
 
 export interface StartOptions {
@@ -17,12 +17,12 @@ function envPort(): number | undefined {
 }
 
 export async function startCommand(opts: StartOptions): Promise<void> {
-  const existing = await findLiveSupervisor();
+  const existing = await findLiveHost();
   if (existing) {
-    console.log(`supervisor already running at http://localhost:${existing.port} (pid ${existing.pid})`);
+    console.log(`host already running at http://localhost:${existing.port} (pid ${existing.pid})`);
     return;
   }
-  const { Supervisor } = await import("@gemmapod/host/supervisor");
+  const { Host } = await import("@gemmapod/host/host");
   const effectivePort = opts.port ?? envPort();
   if (opts.detach) {
     const args = [process.argv[1]!, "start"];
@@ -31,15 +31,15 @@ export async function startCommand(opts: StartOptions): Promise<void> {
     if (effectivePort) args.push("--port", String(effectivePort));
     const child = spawn(process.execPath, args, { detached: true, stdio: "ignore" });
     child.unref();
-    console.log(`supervisor starting (detached, pid ${child.pid}). Use 'gemmapod list' to check.`);
+    console.log(`host starting (detached, pid ${child.pid}). Use 'gemmapod list' to check.`);
     return;
   }
-  const supervisor = new Supervisor({ headless: opts.headless, uiDir: opts.uiDir, port: effectivePort });
-  await supervisor.start();
+  const host = new Host({ headless: opts.headless, uiDir: opts.uiDir, port: effectivePort });
+  await host.start();
   if (opts.resume) {
-    const resumed = await supervisor.resumeFromStateFile();
+    const resumed = await host.resumeFromStateFile();
     console.log(`resumed ${resumed.length} pod(s): ${resumed.join(", ")}`);
   }
-  console.log(`supervisor running at http://localhost:${supervisor.port()}. Ctrl-C to stop.`);
+  console.log(`host running at http://localhost:${host.port()}. Ctrl-C to stop.`);
   await new Promise<void>(() => {});
 }

@@ -11,7 +11,7 @@ export interface PodSummary {
   lastError?: string;
 }
 
-export class SupervisorClient {
+export class HostClient {
   constructor(private readonly disc: DiscoveryRecord) {}
 
   private url(p: string): string {
@@ -23,8 +23,8 @@ export class SupervisorClient {
   }
 
   async ping(): Promise<{ pid: number; version: string; podCount: number; startedAt: number }> {
-    const r = await fetch(this.url("/api/v1/supervisor"), { headers: this.headers() });
-    if (!r.ok) throw new Error(`supervisor not reachable: ${r.status}`);
+    const r = await fetch(this.url("/api/v1/host"), { headers: this.headers() });
+    if (!r.ok) throw new Error(`host not reachable: ${r.status}`);
     return r.json() as Promise<{ pid: number; version: string; podCount: number; startedAt: number }>;
   }
 
@@ -57,7 +57,7 @@ export class SupervisorClient {
   }
 
   async shutdown(): Promise<void> {
-    await fetch(this.url("/api/v1/supervisor/shutdown"), {
+    await fetch(this.url("/api/v1/host/shutdown"), {
       method: "POST",
       headers: this.headers(),
     });

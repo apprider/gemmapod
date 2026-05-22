@@ -33,7 +33,7 @@ interface SqliteDatabase {
   prepare(sql: string): SqliteStatement;
 }
 
-const DEFAULT_DB_PATH = join(homedir(), ".gemmapod", "origin.sqlite");
+const DEFAULT_DB_PATH = join(homedir(), ".gemmapod", "host.sqlite");
 const require = createRequire(import.meta.url);
 
 export class ConversationStore {
@@ -45,7 +45,7 @@ export class ConversationStore {
   private listByPodStmt?: SqliteStatement;
   private deleteOldStmt?: SqliteStatement;
 
-  constructor(path = process.env.GEMMAPOD_ORIGIN_DB ?? DEFAULT_DB_PATH) {
+  constructor(path = process.env.GEMMAPOD_HOST_DB ?? DEFAULT_DB_PATH) {
     this.path = path;
     this.open();
   }
@@ -134,11 +134,11 @@ export class ConversationStore {
       this.deleteOldStmt = this.db.prepare(
         "DELETE FROM conversations_v2 WHERE updated_at < ?",
       );
-      console.log(`[origin] conversation SQLite store: ${this.path}`);
+      console.log(`[host] conversation SQLite store: ${this.path}`);
     } catch (e) {
       this.db = null;
       console.warn(
-        `[origin] SQLite conversation store unavailable; using memory only: ${(e as Error).message}`,
+        `[host] SQLite conversation store unavailable; using memory only: ${(e as Error).message}`,
       );
     }
   }

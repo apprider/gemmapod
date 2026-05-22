@@ -24,7 +24,7 @@ installed Ollama models when stdin is a terminal.
 | Flag                  | Effect                                                                                                                                                                                   |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--model <name>`      | Use this Ollama model instead of the one in `pod.toml`. Skips the interactive picker, so this is the right flag for scripts and CI.                                                       |
-| `--port <n>`          | Supervisor port to use when starting a new one. Default: try `57447..57456`. Overrides `GEMMAPOD_PORT`.                                                                                   |
+| `--port <n>`          | Host port to use when starting a new one. Default: try `57447..57456`. Overrides `GEMMAPOD_PORT`.                                                                                   |
 | `--once`              | Exit non-zero if signaling doesn't connect within 10s. Intended for CI smoke tests.                                                                                                       |
 
 ## Model selection precedence

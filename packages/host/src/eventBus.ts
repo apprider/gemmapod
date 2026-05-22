@@ -13,7 +13,7 @@ interface Subscriber {
 }
 
 // Per-subscriber bound. Bursts of pod events during reconnect storms or
-// chat-stream backfills must not OOM the supervisor. 1000 envelopes ≈
+// chat-stream backfills must not OOM the host. 1000 envelopes ≈
 // ~1MB of memory per slow subscriber at typical event size.
 const DEFAULT_QUEUE_LIMIT = 1000;
 

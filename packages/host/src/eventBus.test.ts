@@ -54,7 +54,7 @@ test("scope=all receives every envelope", async () => {
     event: { id: "p", type: "pod_running", message: "ok", timestamp: 0 },
   });
   bus.publish({
-    scope: "supervisor",
+    scope: "host",
     event: { id: "s", type: "supervisor_ready", message: "ok", timestamp: 0 },
   });
 

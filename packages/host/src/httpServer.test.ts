@@ -14,7 +14,7 @@ function occupyPort(port: number): Promise<{ close: () => Promise<void> }> {
 }
 
 // Use a high ephemeral range well away from the default 57447 range to avoid
-// colliding with a running supervisor during development.
+// colliding with a running host during development.
 const T_BASE = 57550;
 
 test("tryBindPorts returns first available port from the candidate list", async () => {
@@ -42,16 +42,16 @@ test("tryBindPorts throws when all candidates are busy", async () => {
   }
 });
 
-test("Supervisor.start() picks 57447 by default when free", async () => {
-  const { Supervisor } = await import("./supervisor.js");
+test("Host.start() picks 57447 by default when free", async () => {
+  const { Host } = await import("./host.js");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { mkdtempSync, rmSync } = await import("node:fs");
   const tmp = mkdtempSync(join(tmpdir(), "gemmapod-port-"));
-  const disc = join(tmp, "supervisor.json");
+  const disc = join(tmp, "host.json");
   // Use a dedicated isolated port range so this test doesn't collide with a
-  // running supervisor (which owns 57447) or any other test.
-  const sup = new Supervisor({ discoveryPath: disc, headless: true, portCandidates: [T_BASE + 20] });
+  // running host (which owns 57447) or any other test.
+  const sup = new Host({ discoveryPath: disc, headless: true, portCandidates: [T_BASE + 20] });
   try {
     await sup.start();
     assert.equal(sup.port(), T_BASE + 20);

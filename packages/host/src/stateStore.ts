@@ -10,7 +10,7 @@ export interface RegisteredPodSnapshot {
   addedAt: number;
 }
 
-export interface SupervisorState {
+export interface HostState {
   version: 1;
   pods: RegisteredPodSnapshot[];
 }
@@ -18,10 +18,10 @@ export interface SupervisorState {
 export class StateStore {
   constructor(readonly path: string = DEFAULT_PATH) {}
 
-  read(): SupervisorState {
+  read(): HostState {
     if (!existsSync(this.path)) return { version: 1, pods: [] };
     try {
-      const raw = JSON.parse(readFileSync(this.path, "utf8")) as SupervisorState;
+      const raw = JSON.parse(readFileSync(this.path, "utf8")) as HostState;
       if (raw?.version !== 1 || !Array.isArray(raw.pods)) return { version: 1, pods: [] };
       return raw;
     } catch {
@@ -29,7 +29,7 @@ export class StateStore {
     }
   }
 
-  write(state: SupervisorState): void {
+  write(state: HostState): void {
     mkdirSync(dirname(this.path), { recursive: true });
     writeFileSync(this.path, JSON.stringify(state, null, 2), { mode: 0o600 });
   }

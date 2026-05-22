@@ -2,10 +2,10 @@
   "name": "@gemmapod/toolkit",
   "version": "0.2.1",
   "type": "module",
-  "description": "gemmapod CLI: turn a pod.toml + owner Ed25519 key into a single signed, self-mounting .html agent capsule. Same Rust/WASM core as the browser verifier.",
+  "description": "Build toolkit for GemmaPod pods: signs pod.toml + owner Ed25519 key into a self-mounting .html capsule, validates manifests, generates owner keys. Used by the unified `gemmapod` CLI; also usable as a library.",
   "keywords": [
     "gemmapod",
-    "cli",
+    "toolkit",
     "ai-agent",
     "ed25519",
     "cbor",
@@ -25,9 +25,6 @@
     "url": "https://github.com/apprider/gemmapod/issues"
   },
   "main": "./dist/cli.js",
-  "bin": {
-    "gemmapod": "./dist/cli.js"
-  },
   "files": [
     "dist",
     "README.md"
@@ -37,7 +34,7 @@
   },
   "scripts": {
     "dev": "tsx src/cli.ts",
-    "build": "tsc -p . && chmod +x dist/cli.js",
+    "build": "tsc -p .",
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {

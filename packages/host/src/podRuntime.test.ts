@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventBus } from "./eventBus.js";
 import { PodRuntime } from "./podRuntime.js";
-import type { SupervisorAdapter } from "./supervisorAdapter.js";
+import type { HostAdapter } from "./hostAdapter.js";
 import type { EventEnvelope } from "./events.js";
 import type { ConversationStore } from "./conversationStore.js";
 
-function fakeAdapter(bus: EventBus): SupervisorAdapter {
+function fakeAdapter(bus: EventBus): HostAdapter {
   return {
     ollamaUrl: "http://localhost:11434",
     emitEvent: (env) => bus.publish(env),

@@ -7,7 +7,7 @@ import { acquireDiscovery, readDiscovery, releaseDiscovery } from "./discovery.j
 
 function tempPath(): { dir: string; file: string } {
   const dir = mkdtempSync(join(tmpdir(), "gemmapod-disc-"));
-  return { dir, file: join(dir, "supervisor.json") };
+  return { dir, file: join(dir, "host.json") };
 }
 
 test("acquireDiscovery O_EXCL creates the file; second call fails", () => {

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { randomBytes } from "node:crypto";
 
-export const DEFAULT_DISCOVERY_PATH = join(homedir(), ".gemmapod", "supervisor.json");
+export const DEFAULT_DISCOVERY_PATH = join(homedir(), ".gemmapod", "host.json");
 
 export interface DiscoveryRecord {
   pid: number;
@@ -59,7 +59,7 @@ export function releaseDiscovery(path: string = DEFAULT_DISCOVERY_PATH): void {
 
 export async function isReachable(record: DiscoveryRecord, timeoutMs = 3000): Promise<boolean> {
   try {
-    const res = await fetch(`http://127.0.0.1:${record.port}/api/v1/supervisor`, {
+    const res = await fetch(`http://127.0.0.1:${record.port}/api/v1/host`, {
       headers: { "X-Gemmapod-Token": record.token },
       signal: AbortSignal.timeout(timeoutMs),
     });

@@ -1,6 +1,6 @@
 import path from "node:path";
-import { findLiveSupervisor } from "../lib/discovery.js";
-import { SupervisorClient } from "../lib/supervisorClient.js";
+import { findLiveHost } from "../lib/discovery.js";
+import { HostClient } from "../lib/hostClient.js";
 import { resolveModel } from "../lib/modelSelect.js";
 import { intro, log, outro } from "@clack/prompts";
 
@@ -22,36 +22,36 @@ export async function runCommand(opts: RunOptions): Promise<void> {
   intro("gemmapod run");
   const podDir = resolvePodDir(opts.podPathOrToml);
   const model = await resolveModel(podDir, opts.model);
-  const existing = await findLiveSupervisor();
+  const existing = await findLiveHost();
   if (existing) {
-    const client = new SupervisorClient(existing);
+    const client = new HostClient(existing);
     const { podId } = await client.addPod(podDir, { model });
     log.success(`pod ${podId} added — model: ${model}`);
     log.info(`dashboard: http://localhost:${existing.port}`);
-    outro(`added to existing supervisor (pid ${existing.pid})`);
+    outro(`added to existing host (pid ${existing.pid})`);
     if (opts.once) {
       await assertSignalConnected(client, podId, 10_000);
     }
     return;
   }
-  const { Supervisor } = await import("@gemmapod/host/supervisor");
+  const { Host } = await import("@gemmapod/host/host");
   const effectivePort = opts.port ?? envPort();
-  const supervisor = new Supervisor({ port: effectivePort });
-  await supervisor.start();
-  await supervisor.addPodFromDir(podDir, { model });
+  const host = new Host({ port: effectivePort });
+  await host.start();
+  await host.addPodFromDir(podDir, { model });
   log.success(`pod started — model: ${model}`);
-  log.info(`dashboard: http://localhost:${supervisor.port()}`);
+  log.info(`dashboard: http://localhost:${host.port()}`);
   if (opts.once) {
-    await assertSignalConnectedDirect(supervisor, podDir, 10_000);
+    await assertSignalConnectedDirect(host, podDir, 10_000);
     log.success("signal connected — exiting (--once)");
-    await supervisor.shutdown();
+    await host.shutdown();
     return;
   }
-  log.info("Ctrl-C to stop the supervisor and all pods.");
+  log.info("Ctrl-C to stop the host and all pods.");
   await new Promise<void>(() => {});
 }
 
-async function assertSignalConnected(client: SupervisorClient, podId: string, timeoutMs: number): Promise<void> {
+async function assertSignalConnected(client: HostClient, podId: string, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const pods = await client.listPods();
@@ -63,7 +63,7 @@ async function assertSignalConnected(client: SupervisorClient, podId: string, ti
 }
 
 async function assertSignalConnectedDirect(
-  sup: import("@gemmapod/host/supervisor").Supervisor,
+  sup: import("@gemmapod/host/host").Host,
   podDir: string,
   timeoutMs: number,
 ): Promise<void> {

@@ -25,8 +25,8 @@ the origin daemon reattaches to the existing thread.
 The daemon writes conversation memory into a local SQLite database
 keyed by `(podId, conversationId)`:
 
-- Default path: `~/.gemmapod/origin.sqlite`
-- Override: `GEMMAPOD_ORIGIN_DB=/path/to/db.sqlite`
+- Default path: `~/.gemmapod/host.sqlite`
+- Override: `GEMMAPOD_HOST_DB=/path/to/db.sqlite`
 
 Survives daemon restarts. Survives Ollama restarts. Doesn't survive
 deleting the SQLite file.
@@ -44,7 +44,7 @@ await runtime.chat.clear();
 On the origin:
 
 ```sh
-sqlite3 ~/.gemmapod/origin.sqlite \
+sqlite3 ~/.gemmapod/host.sqlite \
   "DELETE FROM conversations WHERE pod_id = 'hello-pod' AND conversation_id = '<id>';"
 ```
 

@@ -63,7 +63,7 @@ If a visitor opens your pod from anywhere, you'll see:
 | `POD_ID`                  | `raj-card`                       | Pod id to register for.                  |
 | `OLLAMA_URL`              | `http://localhost:11434`         | Where to proxy chat.                     |
 | `OWNER_PUBKEY`            | unset                            | If set, **reject** manifests not signed by this key. **Recommended for production.** |
-| `GEMMAPOD_ORIGIN_DB`      | `~/.gemmapod/origin.sqlite`      | SQLite path for conversation memory.     |
+| `GEMMAPOD_HOST_DB`      | `~/.gemmapod/host.sqlite`      | SQLite path for conversation memory.     |
 | `GEMMAPOD_CONTACT_JSON`   | unset                            | JSON returned by the built-in `share_contact` tool. |
 
 ## Docker
@@ -99,7 +99,7 @@ session key, **but** sends the same `conversationId` in the next
 To clear memory for a pod:
 
 ```sh
-sqlite3 ~/.gemmapod/origin.sqlite "DELETE FROM conversations WHERE pod_id = 'hello-pod';"
+sqlite3 ~/.gemmapod/host.sqlite "DELETE FROM conversations WHERE pod_id = 'hello-pod';"
 ```
 
 ## Production hardening

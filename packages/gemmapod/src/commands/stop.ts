@@ -1,18 +1,18 @@
-import { findLiveSupervisor } from "../lib/discovery.js";
-import { SupervisorClient } from "../lib/supervisorClient.js";
+import { findLiveHost } from "../lib/discovery.js";
+import { HostClient } from "../lib/hostClient.js";
 
 export async function stopCommand(podId?: string): Promise<void> {
-  const disc = await findLiveSupervisor();
+  const disc = await findLiveHost();
   if (!disc) {
-    console.log("no supervisor running.");
+    console.log("no host running.");
     return;
   }
-  const client = new SupervisorClient(disc);
+  const client = new HostClient(disc);
   if (podId) {
     await client.stopPod(podId);
     console.log(`pod ${podId} stopped.`);
   } else {
     await client.shutdown();
-    console.log(`supervisor shutting down.`);
+    console.log(`host shutting down.`);
   }
 }

@@ -9,14 +9,14 @@ import { ConversationStore } from "./conversationStore.js";
 import { StateStore } from "./stateStore.js";
 import { acquireDiscovery, releaseDiscovery, DEFAULT_DISCOVERY_PATH } from "./discovery.js";
 import { startHttpServer, type RunningServer } from "./httpServer.js";
-import type { SupervisorAdapter } from "./supervisorAdapter.js";
+import type { HostAdapter } from "./hostAdapter.js";
 import type { EventEnvelope } from "./events.js";
 import type { PodRuntimeConfig } from "./podRuntime.js";
 
 const require = createRequire(import.meta.url);
 const { version: ORIGIN_VERSION } = require("../package.json") as { version: string };
 
-export interface SupervisorConfig {
+export interface HostConfig {
   ollamaUrl?: string;
   uiDir?: string;
   headless?: boolean;
@@ -27,16 +27,16 @@ export interface SupervisorConfig {
   portCandidates?: number[];
 }
 
-export class Supervisor {
+export class Host {
   readonly bus = new EventBus();
   readonly conversations = new ConversationStore();
   readonly state = new StateStore();
   readonly registry: PodRegistry;
   private server: RunningServer | null = null;
   private readonly discoveryPath: string;
-  private readonly cfg: Required<Pick<SupervisorConfig, "ollamaUrl" | "headless">> & SupervisorConfig;
+  private readonly cfg: Required<Pick<HostConfig, "ollamaUrl" | "headless">> & HostConfig;
 
-  constructor(cfg: SupervisorConfig = {}) {
+  constructor(cfg: HostConfig = {}) {
     this.cfg = {
       ollamaUrl: cfg.ollamaUrl ?? process.env.OLLAMA_URL ?? "http://localhost:11434",
       headless: cfg.headless ?? false,
@@ -46,7 +46,7 @@ export class Supervisor {
       portCandidates: cfg.portCandidates,
     };
     this.discoveryPath = this.cfg.discoveryPath!;
-    const adapter: SupervisorAdapter = {
+    const adapter: HostAdapter = {
       ollamaUrl: this.cfg.ollamaUrl,
       emitEvent: (env: EventEnvelope) => this.bus.publish(env),
       conversationStore: () => this.conversations,
@@ -82,20 +82,20 @@ export class Supervisor {
       version: ORIGIN_VERSION,
     });
     this.bus.publish({
-      scope: "supervisor",
+      scope: "host",
       event: {
         id: `${Date.now()}`,
         type: "supervisor_ready",
-        message: `supervisor ready at http://localhost:${this.server.port}`,
+        message: `host ready at http://localhost:${this.server.port}`,
         timestamp: Date.now(),
       },
     });
 
     // Register signal/error handlers inside start() — not at module scope —
-    // so test harnesses creating multiple Supervisors don't pollute the
+    // so test harnesses creating multiple Hosts don't pollute the
     // process with duplicates.
-    process.on("uncaughtException", (e) => console.error("[supervisor] uncaught:", e));
-    process.on("unhandledRejection", (e) => console.error("[supervisor] unhandled rejection:", e));
+    process.on("uncaughtException", (e) => console.error("[host] uncaught:", e));
+    process.on("unhandledRejection", (e) => console.error("[host] unhandled rejection:", e));
     const { createShutdownController } = await import("./shutdownController.js");
     const controller = createShutdownController({
       drainTimeoutMs: 3000,
@@ -112,7 +112,7 @@ export class Supervisor {
   }
 
   port(): number {
-    if (!this.server) throw new Error("supervisor not started");
+    if (!this.server) throw new Error("host not started");
     return this.server.port;
   }
 
@@ -134,7 +134,7 @@ export class Supervisor {
         await this.addPodFromDir(p.podDir);
         added.push(p.podId);
       } catch (e) {
-        console.warn(`[supervisor] resume failed for ${p.podId}: ${(e as Error).message}`);
+        console.warn(`[host] resume failed for ${p.podId}: ${(e as Error).message}`);
       }
     }
     return added;
@@ -142,7 +142,7 @@ export class Supervisor {
 
   async shutdown(): Promise<void> {
     this.bus.publish({
-      scope: "supervisor",
+      scope: "host",
       event: { id: `${Date.now()}`, type: "supervisor_stopping", message: "shutdown", timestamp: Date.now() },
     });
     await this.registry.shutdown();

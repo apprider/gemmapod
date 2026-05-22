@@ -300,8 +300,8 @@ runtime sends the stored `conversationId` in `dartc.hello` and
 `gemmapod.chat.request` so the origin reattaches to the existing thread.
 
 The origin daemon persists conversation memory in SQLite keyed by
-`podId + conversation_id` (default `~/.gemmapod/origin.sqlite`,
-override with `GEMMAPOD_ORIGIN_DB`). Browser refresh continuity and daemon
+`podId + conversation_id` (default `~/.gemmapod/host.sqlite`,
+override with `GEMMAPOD_HOST_DB`). Browser refresh continuity and daemon
 restart continuity are intentionally separate from short-lived WebRTC peers.
 
 ## 9. State Store
@@ -633,7 +633,7 @@ Phase 4 — richer pod UI modules (planned):
 
 Phase 5 — origin persistence (mostly shipped):
 
-- SQLite behind the origin conversation map (`~/.gemmapod/origin.sqlite`)
+- SQLite behind the origin conversation map (`~/.gemmapod/host.sqlite`)
 - persist message / run / tool event log
 - restart recovery and audit/debug timelines
 

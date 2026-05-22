@@ -22,7 +22,7 @@ export interface PodLifecycleEvent {
   metadata?: Record<string, unknown>;
 }
 
-export interface SupervisorEvent {
+export interface HostEvent {
   id: string;
   type:
     | "supervisor_starting"
@@ -40,20 +40,20 @@ export interface SupervisorEvent {
 export type EventEnvelope =
   | { scope: "conversation"; podId: string; peerId: string; event: ChatEvent }
   | { scope: "pod"; podId: string; event: PodLifecycleEvent }
-  | { scope: "supervisor"; event: SupervisorEvent };
+  | { scope: "host"; event: HostEvent };
 
 export type EventFilter =
   | { scope: "all" }
   | { scope: "pod"; podId: string }
   | { scope: "conversation"; podId: string; peerId: string }
-  | { scope: "supervisor" };
+  | { scope: "host" };
 
 export function matchesFilter(env: EventEnvelope, filter: EventFilter): boolean {
   switch (filter.scope) {
     case "all":
       return true;
-    case "supervisor":
-      return env.scope === "supervisor";
+    case "host":
+      return env.scope === "host";
     case "pod":
       return env.scope === "pod" && env.podId === filter.podId;
     case "conversation":

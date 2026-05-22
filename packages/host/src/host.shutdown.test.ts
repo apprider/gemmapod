@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { createServer, type Server } from "node:net";
-import { Supervisor } from "./supervisor.js";
+import { Host } from "./host.js";
 
 function portFree(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -18,9 +18,9 @@ function portFree(port: number): Promise<boolean> {
 
 test("nice-guest cleanup: shutdown leaves no port bound and no discovery file", async () => {
   const tmp = mkdtempSync(join(tmpdir(), "gemmapod-shutdown-"));
-  const disc = join(tmp, "supervisor.json");
-  // Use an explicit free port range to avoid colliding with a running dev supervisor on 57447.
-  const sup = new Supervisor({ discoveryPath: disc, headless: true, portCandidates: [57560, 57561, 57562] });
+  const disc = join(tmp, "host.json");
+  // Use an explicit free port range to avoid colliding with a running dev host on 57447.
+  const sup = new Host({ discoveryPath: disc, headless: true, portCandidates: [57560, 57561, 57562] });
   try {
     await sup.start();
     const port = sup.port();

@@ -1,4 +1,4 @@
-# Multi-Pod Supervisor — Design
+# Multi-Pod Host — Design
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@
 
 ## 1. Motivation
 
-Today, `gemmapod run <pod>` boots one daemon for one pod: one signaling connection, one conversation store, one dashboard, one Ollama proxy. Owners with several pods (a business card, a restaurant agent, a support agent) must run several terminal sessions, watch several dashboards, and reason about several `~/.gemmapod/origin.sqlite` files. The dashboard already *lists* sibling pods on disk but can only show them as `stopped` — there is no runtime that owns more than one.
+Today, `gemmapod run <pod>` boots one daemon for one pod: one signaling connection, one conversation store, one dashboard, one Ollama proxy. Owners with several pods (a business card, a restaurant agent, a support agent) must run several terminal sessions, watch several dashboards, and reason about several `~/.gemmapod/host.sqlite` files. The dashboard already *lists* sibling pods on disk but can only show them as `stopped` — there is no runtime that owns more than one.
 
 We want a single local supervisor that hosts N pods concurrently, with one unified dashboard for fleet management — create, start, stop, publish, and read every conversation happening across every locally-running agent.
 
@@ -67,7 +67,7 @@ The current design enables phase 1 trivially (any consumer can read "is the pod 
 │         │            └─────────┼─────────────┼─────────────┼──────────────────────┘    │
 │         │                      ▼             ▼             ▼                            │
 │         │            ┌─────────────────────────────────────────────────────────┐        │
-│         │            │ SupervisorAdapter (injected into every PodRuntime)      │        │
+│         │            │ HostAdapter (injected into every PodRuntime)      │        │
 │         │            │  · ollamaUrl   · eventBus.publish()                     │        │
 │         │            │  · conversationStore(podId, peerId)                     │        │
 │         │            └─────────────────────────────────────────────────────────┘        │
@@ -88,7 +88,7 @@ The current design enables phase 1 trivially (any consumer can read "is the pod 
   http://localhost:NNNN            `gemmapod add ./biz`                  signal.gemmapod.com
 ```
 
-### 4.1 `Supervisor`
+### 4.1 `Host`
 Long-lived class. Owns shared services and the registry. Constructed once per process. Exposes lifecycle (`start`, `shutdown`), event bus, conversation store, and HTTP server.
 
 ### 4.2 `PodRegistry`
@@ -106,14 +106,14 @@ interface PodRuntimeConfig {
   model: string;
 }
 
-interface SupervisorAdapter {
+interface HostAdapter {
   ollamaUrl: string;
   emitEvent(env: EventEnvelope): void;
   conversationStore(podId: string, peerId: string): ConversationStore;
 }
 
 class PodRuntime {
-  constructor(config: PodRuntimeConfig, adapter: SupervisorAdapter);
+  constructor(config: PodRuntimeConfig, adapter: HostAdapter);
   async start(): Promise<void>;        // opens WSS, registers signaling
   async stop(): Promise<void>;         // closes channels, flushes
   get status(): "starting" | "running" | "error" | "stopped";
@@ -128,7 +128,7 @@ The `podId` is bound at construction time and stamped onto every event the runti
 Singleton on the supervisor. Three subscription scopes (see §7). Subscribers are async iterables; SSE endpoints adapt them to `text/event-stream`. Backpressure: bounded per-subscriber queue (drop-oldest on overflow, log a counter).
 
 ### 4.5 Isolation note
-All pods share one V8 isolate, one heap, one Node runtime. Isolation is *logical*, not enforced — pods don't share code paths because the `PodRuntime`/`SupervisorAdapter` boundary forces every cross-pod interaction through the bus. If the threat model ever changes (untrusted pod-supplied JS, memory ceilings, native crash isolation), the same `PodRuntime` class can be hosted in `worker_threads` (V8 isolate per pod) or `child_process` (OS process per pod) without changing the supervisor or dashboard. Deferred until there is a concrete need.
+All pods share one V8 isolate, one heap, one Node runtime. Isolation is *logical*, not enforced — pods don't share code paths because the `PodRuntime`/`HostAdapter` boundary forces every cross-pod interaction through the bus. If the threat model ever changes (untrusted pod-supplied JS, memory ceilings, native crash isolation), the same `PodRuntime` class can be hosted in `worker_threads` (V8 isolate per pod) or `child_process` (OS process per pod) without changing the supervisor or dashboard. Deferred until there is a concrete need.
 
 ## 5. Lifecycle & discovery
 
@@ -250,7 +250,7 @@ Three scopes, strictly partitioned:
 type EventEnvelope =
   | { scope: "conversation"; podId: string; peerId: string; event: ChatEvent }
   | { scope: "pod"; podId: string; event: PodLifecycleEvent }
-  | { scope: "supervisor"; event: SupervisorEvent };
+  | { scope: "supervisor"; event: HostEvent };
 ```
 
 `PodRuntime.emit(event)` accepts the inner event and stamps `podId` + optional `peerId` from the runtime's bound context. The runtime cannot emit with another pod's id. (A "conversation" here = the entire history with one peer; if we later need to bracket separate sessions per peer, a `sessionId` becomes additive to the key.)
@@ -274,7 +274,7 @@ The browser tab viewing `Pod A > Visitor X` receives it. The tab viewing `Pod A 
 
 ## 8. Storage
 
-Single sqlite file at `~/.gemmapod/origin.sqlite`. Schema partitions all conversation rows by `(podId, peerId)`. Events partition by `(podId, peerId?)` per scope. Isolation comes from the key, not the file.
+Single sqlite file at `~/.gemmapod/host.sqlite`. Schema partitions all conversation rows by `(podId, peerId)`. Events partition by `(podId, peerId?)` per scope. Isolation comes from the key, not the file.
 
 `~/.gemmapod/state.json` for supervisor-resume (see §5.3).
 
@@ -322,7 +322,7 @@ The API contract and the two flags are sufficient to unblock all of the above wh
 Two layers of containment:
 
 1. **Per-pod try/catch at every async boundary inside `PodRuntime`** — signal `onmessage`, WebRTC `ondatachannel`, Ollama HTTP responses, sqlite writes. Failures emit a `pod`-scoped `error` event, set `status: "error"`, do not remove the pod from the registry, do not affect siblings.
-2. **Supervisor `process.on('uncaughtException')` and `unhandledRejection`** — last-resort net. Logs with pod context if derivable. Does not exit.
+2. **Host `process.on('uncaughtException')` and `unhandledRejection`** — last-resort net. Logs with pod context if derivable. Does not exit.
 
 Explicitly not handled: heap corruption, OOM, native module segfaults. Those are subprocess-isolation problems; if they bite in practice, that is the trigger to graduate the affected pod to `worker_threads` or `child_process`.
 
@@ -332,9 +332,9 @@ Concrete changes from today's `@gemmapod/host@0.3.0`:
 
 | Area | Today | After |
 |---|---|---|
-| `daemon.ts` | `startDaemon(config)` runs one pod inline | Split into `Supervisor` class + `PodRuntime` class. `startDaemon` becomes "start supervisor with one pod" for the foreground `gemmapod run` path. |
-| `DaemonState` | Per-process singletons | `Supervisor` holds shared services; `PodRuntime` holds per-pod state. |
-| `dashboard/server.ts` | Module-level `eventStore`, `subscribers` | Both move onto `Supervisor.eventBus`. Routes accept `podId`/`peerId` filters. |
+| `daemon.ts` | `startDaemon(config)` runs one pod inline | Split into `Host` class + `PodRuntime` class. `startDaemon` becomes "start supervisor with one pod" for the foreground `gemmapod run` path. |
+| `DaemonState` | Per-process singletons | `Host` holds shared services; `PodRuntime` holds per-pod state. |
+| `dashboard/server.ts` | Module-level `eventStore`, `subscribers` | Both move onto `Host.eventBus`. Routes accept `podId`/`peerId` filters. |
 | `pushEvent(event)` | Free function, no scoping | `podRuntime.emit(event)` only; runtime stamps scope keys. |
 | `gemmapod run` | Blocks on single daemon | Reads `supervisor.json` first; spawns or attaches. |
 | CLI ↔ supervisor IPC | None | Hono routes + thin clients for `add` / `list` / `stop` / `logs`. Token from `supervisor.json`. |
@@ -349,7 +349,7 @@ Total estimated effort: **a long afternoon on the runtime refactor + a focused d
 
 - **`PodRuntime` unit tests** — instantiate two runtimes against an in-memory event bus and a fake Ollama. Assert: emitting on A never reaches B's subscriber. Cross-pod isolation as an enforced property, not a discipline.
 - **`EventBus` unit tests** — verify scope filtering, drop-oldest backpressure, subscriber cleanup on disconnect.
-- **Supervisor integration test** — spin a supervisor, POST `/api/v1/pods` twice, subscribe two SSE streams, inject a fake LLM event into one runtime, assert it arrives only on the matching stream.
+- **Host integration test** — spin a supervisor, POST `/api/v1/pods` twice, subscribe two SSE streams, inject a fake LLM event into one runtime, assert it arrives only on the matching stream.
 - **CLI lifecycle test** — exec `gemmapod run` in one process, exec `gemmapod list` in another, assert it sees the pod; exec `gemmapod stop`, assert clean exit and `supervisor.json` is gone. Use `tsx` to drive the CLI in-process so test runs are fast.
 - **Tarball install test** — `pnpm pack`, install into a temp dir, run the CLI, assert the dashboard serves and `gemmapod list` round-trips. Catches "missing files in `files:` array" class bugs (the one we just fixed in 0.3.0).
 - **Conversation isolation test** — two pods, two visitors each, exchange messages; assert sqlite rows partition cleanly by `(podId, peerId)` and that no API query returns rows for a different key.

@@ -32,7 +32,7 @@ The browser shim sends a stable pod-scoped `conversation_id` in
 `dartc.hello` and `gemmapod.chat.request`. The daemon persists conversation
 memory keyed by `podId + conversation_id` in SQLite, so a browser refresh
 creates a new WebRTC peer but resumes the same logical chat. By default
-the database is `~/.gemmapod/origin.sqlite`; set `GEMMAPOD_ORIGIN_DB` to
+the database is `~/.gemmapod/host.sqlite`; set `GEMMAPOD_HOST_DB` to
 override it. If the local Node runtime does not expose `node:sqlite`, the
 daemon logs a warning and falls back to process memory.
 
@@ -110,7 +110,7 @@ To place the conversation database somewhere explicit:
 ```sh
 SIGNAL_URL=https://signal.gemmapod.com/signal \
 POD_ID=raj-card \
-GEMMAPOD_ORIGIN_DB=/Users/raj/.gemmapod/raj-card.sqlite \
+GEMMAPOD_HOST_DB=/Users/raj/.gemmapod/raj-card.sqlite \
 pnpm --filter @gemmapod/host start
 ```
 

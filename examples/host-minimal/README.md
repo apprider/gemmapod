@@ -37,11 +37,11 @@ The daemon will:
 ## Conversation memory
 
 The daemon stores conversation state in SQLite at
-`~/.gemmapod/origin.sqlite` keyed by `(podId, conversationId)`. Visitor
+`~/.gemmapod/host.sqlite` keyed by `(podId, conversationId)`. Visitor
 refreshes get a fresh WebRTC peer + ephemeral DARTC session key but the
 same `conversationId`, so the daemon reattaches to the existing thread.
 
-Override the database path with `GEMMAPOD_ORIGIN_DB`.
+Override the database path with `GEMMAPOD_HOST_DB`.
 
 ## Owner-key enforcement (recommended for production)
 

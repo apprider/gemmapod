@@ -1,19 +1,19 @@
-import { findLiveSupervisor } from "../lib/discovery.js";
-import { SupervisorClient } from "../lib/supervisorClient.js";
+import { findLiveHost } from "../lib/discovery.js";
+import { HostClient } from "../lib/hostClient.js";
 
 export async function listCommand(): Promise<void> {
-  const disc = await findLiveSupervisor();
+  const disc = await findLiveHost();
   if (!disc) {
-    console.log("no supervisor running.");
+    console.log("no host running.");
     return;
   }
-  const client = new SupervisorClient(disc);
+  const client = new HostClient(disc);
   const pods = await client.listPods();
   if (pods.length === 0) {
-    console.log(`supervisor running (pid ${disc.pid}, port ${disc.port}) — 0 pods`);
+    console.log(`host running (pid ${disc.pid}, port ${disc.port}) — 0 pods`);
     return;
   }
-  console.log(`supervisor pid=${disc.pid}  port=${disc.port}  pods=${pods.length}`);
+  console.log(`host pid=${disc.pid}  port=${disc.port}  pods=${pods.length}`);
   console.log("");
   console.log("  STATUS     POD ID                 MODEL                  PEERS");
   for (const p of pods) {

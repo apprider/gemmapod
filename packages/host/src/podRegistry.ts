@@ -1,7 +1,7 @@
 import { PodRuntime } from "./podRuntime.js";
-import type { SupervisorAdapter } from "./supervisorAdapter.js";
+import type { HostAdapter } from "./hostAdapter.js";
 import type { PodRuntimeConfig } from "./podRuntime.js";
-import { StateStore, type SupervisorState } from "./stateStore.js";
+import { StateStore, type HostState } from "./stateStore.js";
 
 interface RegistryEntry {
   runtime: PodRuntime;
@@ -13,7 +13,7 @@ export class PodRegistry {
   private readonly pods = new Map<string, RegistryEntry>();
 
   constructor(
-    private readonly adapter: SupervisorAdapter,
+    private readonly adapter: HostAdapter,
     private readonly state: StateStore,
   ) {}
 
@@ -25,7 +25,7 @@ export class PodRegistry {
     const entry: RegistryEntry = { runtime, addedAt: Date.now(), podDir: config.podDir };
     this.pods.set(config.podId, entry);
     this.adapter.emitEvent({
-      scope: "supervisor",
+      scope: "host",
       event: {
         id: `${Date.now()}`,
         type: "pod_added",
@@ -50,7 +50,7 @@ export class PodRegistry {
     await entry.runtime.stop();
     this.pods.delete(podId);
     this.adapter.emitEvent({
-      scope: "supervisor",
+      scope: "host",
       event: {
         id: `${Date.now()}`,
         type: "pod_removed",
@@ -69,7 +69,7 @@ export class PodRegistry {
     return Array.from(this.pods.values(), (e) => e.runtime);
   }
 
-  snapshot(): SupervisorState {
+  snapshot(): HostState {
     return {
       version: 1,
       pods: Array.from(this.pods.values(), (e) => ({

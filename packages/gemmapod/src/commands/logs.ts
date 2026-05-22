@@ -1,5 +1,5 @@
-import { findLiveSupervisor } from "../lib/discovery.js";
-import { SupervisorClient } from "../lib/supervisorClient.js";
+import { findLiveHost } from "../lib/discovery.js";
+import { HostClient } from "../lib/hostClient.js";
 
 export interface LogsOptions {
   podId: string;
@@ -7,12 +7,12 @@ export interface LogsOptions {
 }
 
 export async function logsCommand(opts: LogsOptions): Promise<void> {
-  const disc = await findLiveSupervisor();
+  const disc = await findLiveHost();
   if (!disc) {
-    console.log("no supervisor running.");
+    console.log("no host running.");
     return;
   }
-  const client = new SupervisorClient(disc);
+  const client = new HostClient(disc);
   console.log(`Pod ${opts.podId} live event stream:`);
   const unsubscribe = client.streamPodEvents(opts.podId, (env) => {
     console.log(JSON.stringify(env));
