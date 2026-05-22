@@ -15,7 +15,7 @@ packages/
   shim/     — @gemmapod/shim    — browser runtime + Preact widget (two IIFEs)
   browser/  — @gemmapod/embed — npm wrapper around the IIFEs
   pack/     — @gemmapod/toolkit    — `gemmapod` CLI: pod.toml → signed .html
-  origin/   — @gemmapod/host  — owner daemon (DARTC + Ollama proxy)
+  host/   — @gemmapod/host  — local Host runtime (DARTC + Ollama proxy)
   cloud/    — @gemmapod/signal   — reference signaling broker + pod registry
 
 apps/
@@ -63,7 +63,7 @@ because you control cwd directly.
 
 ```sh
 pnpm -C packages/gemmapod build
-pnpm -C packages/host build      # only if you touched origin
+pnpm -C packages/host build      # only if you touched the host package
 
 # Then from any directory:
 node packages/gemmapod/dist/cli.js run examples/raj-card/pod.toml
@@ -111,7 +111,7 @@ npx /abs/path/to/gemmapod-X.Y.Z.tgz run /abs/path/to/pod.toml
 ### Suggested smoke checklist before tagging a release
 
 ```sh
-# Terminal A — start the supervisor on the default port
+# Terminal A — start the Host on the default port
 node packages/gemmapod/dist/cli.js start --port 57447
 # → confirm dashboard loads at http://localhost:57447
 
@@ -166,7 +166,7 @@ pnpm changeset:snapshot
 - **DARTC wire format** carries its own version (`v0.2` today) and is
   **independent** of npm semver. A patch bump of `@gemmapod/shim` MUST NOT
   change the wire format. Breaking changes there require a DARTC version
-  bump and coordinated origin/visitor support.
+  bump and coordinated host/visitor support.
 - **Signed manifest CBOR** is similarly stable. Adding optional fields is
   fine; removing or renaming requires a manifest version bump.
 

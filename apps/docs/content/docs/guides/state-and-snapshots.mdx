@@ -1,116 +1,117 @@
----
-title: State + snapshots
-description: STATE_SNAPSHOT and STATE_DELTA are how pods stream structured shared state over DARTC without minting new topics.
----
-
-A surprising number of "we need realtime UI" problems collapse into:
-**send a snapshot, then send patches**. GemmaPod's runtime ships that
-out of the box.
-
-## The pattern
-
-Origin emits:
-
-```json
-{ "type": "STATE_SNAPSHOT", "threadId": "...", "snapshot": { "cart": [], "subtotalCents": 0, "status": "open" } }
-```
-
-Then later:
-
-```json
-{
-  "type": "STATE_DELTA",
-  "threadId": "...",
-  "delta": [
-    { "op": "add", "path": "/cart/0", "value": { "name": "Pizza", "priceCents": 1400 } },
-    { "op": "replace", "path": "/subtotalCents", "value": 1400 }
-  ]
-}
-```
-
-The runtime **auto-applies** both to `runtime.state` and emits a
-consolidated `state.changed`. Your host code subscribes once and
-re-renders:
-
-```ts
-runtime.events.on("state.changed", ({ state }) => {
-  renderCart(state);
-});
-```
-
-That's the whole pattern.
-
-## Why JSON Patch (RFC 6902)
-
-The patch operations come from a well-known IETF standard:
-
-- `add` â€” insert at a path
-- `replace` â€” overwrite at a path
-- `remove` â€” delete at a path
-- `move` / `copy` â€” also supported but rarely used
-
-The runtime applies them in order. No custom diff format. No custom
-patcher. Origins generate them with any JSON-Patch library; the runtime
-parses them with no extra dependencies.
-
-## `MESSAGES_SNAPSHOT` is the same pattern for chat history
-
-When an origin daemon picks up a previously-active conversation
-(visitor refreshed; new WebRTC peer with same `conversationId`), it
-sends a `MESSAGES_SNAPSHOT` to rehydrate the browser:
-
-```json
-{
-  "type": "MESSAGES_SNAPSHOT",
-  "threadId": "...",
-  "messages": [
-    { "role": "user", "content": "Hi" },
-    { "role": "assistant", "content": "Hello, how can I help?" }
-  ]
-}
-```
-
-The runtime auto-applies it via `chat.setHistory` and fires a
-`chat.history` event for any host that's tracking it separately.
-
-## `ACTIVITY_*` for per-message side-panel UI
-
-Tool execution sometimes needs richer per-message state than fits in
-chat. `ACTIVITY_SNAPSHOT` + `ACTIVITY_DELTA` are scoped to a single
-`messageId` and carry an arbitrary `content` payload:
-
-```json
-{
-  "type": "ACTIVITY_SNAPSHOT",
-  "messageId": "msg_42",
-  "activityType": "BOOKING_FORM",
-  "content": { "passengers": [], "destination": null }
-}
-```
-
-The runtime does **not** auto-apply activities (multiple may coexist
-per message). The host subscribes and renders directly.
-
-## Picking the right event
-
-| Use this           | When                                                    |
-| ------------------ | ------------------------------------------------------- |
-| `STATE_SNAPSHOT`   | Whole-thread state. Reset.                              |
-| `STATE_DELTA`      | Incremental change to thread state.                     |
-| `MESSAGES_SNAPSHOT`| Restore chat history (reconnect, server restart).       |
-| `ACTIVITY_SNAPSHOT`| New per-message side panel (tool form, doc preview, â€¦). |
-| `ACTIVITY_DELTA`   | Update an existing activity panel.                      |
-| `CUSTOM`           | One-shot UI action (alert, modal trigger). No store applied. |
-
-## See it run
-
-The [restaurant-pod example](https://github.com/apprider/gemmapod/tree/main/examples/restaurant-pod)
-ships a simulator that emits the full cart event sequence + a host HTML
-page that renders the cart with `runtime.events.on("state.changed", â€¦)`.
-
-## See also
-
-- [Custom UI driven by events](/docs/guides/custom-ui-with-events)
-- [Restaurant pod recipe](/docs/recipes/restaurant-pod) (TODO)
-- [Runtime state store reference](/docs/reference/runtime/RuntimeStateStore)
-- [DARTC UI events reference](/docs/reference/dartc/ui-events)
+| Host  -| Host  -| Host  -| Host  
+| Host  | Host  t| Host  i| Host  t| Host  l| Host  e| Host  :| Host   | Host  S| Host  t| Host  a| Host  t| Host  e| Host   | Host  +| Host   | Host  s| Host  n| Host  a| Host  p| Host  s| Host  h| Host  o| Host  t| Host  s| Host  
+| Host  | Host  d| Host  e| Host  s| Host  c| Host  r| Host  i| Host  p| Host  t| Host  i| Host  o| Host  n| Host  :| Host   | Host  S| Host  T| Host  A| Host  T| Host  E| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host   | Host  a| Host  n| Host  d| Host   | Host  S| Host  T| Host  A| Host  T| Host  E| Host  _| Host  D| Host  E| Host  L| Host  T| Host  A| Host   | Host  a| Host  r| Host  e| Host   | Host  h| Host  o| Host  w| Host   | Host  p| Host  o| Host  d| Host  s| Host   | Host  s| Host  t| Host  r| Host  e| Host  a| Host  m| Host   | Host  s| Host  t| Host  r| Host  u| Host  c| Host  t| Host  u| Host  r| Host  e| Host  d| Host   | Host  s| Host  h| Host  a| Host  r| Host  e| Host  d| Host   | Host  s| Host  t| Host  a| Host  t| Host  e| Host   | Host  o| Host  v| Host  e| Host  r| Host   | Host  D| Host  A| Host  R| Host  T| Host  C| Host   | Host  w| Host  i| Host  t| Host  h| Host  o| Host  u| Host  t| Host   | Host  m| Host  i| Host  n| Host  t| Host  i| Host  n| Host  g| Host   | Host  n| Host  e| Host  w| Host   | Host  t| Host  o| Host  p| Host  i| Host  c| Host  s| Host  .| Host  
+| Host  | Host  -| Host  -| Host  -| Host  
+| Host  | Host  
+| Host  | Host  A| Host   | Host  s| Host  u| Host  r| Host  p| Host  r| Host  i| Host  s| Host  i| Host  n| Host  g| Host   | Host  n| Host  u| Host  m| Host  b| Host  e| Host  r| Host   | Host  o| Host  f| Host   | Host  "| Host  w| Host  e| Host   | Host  n| Host  e| Host  e| Host  d| Host   | Host  r| Host  e| Host  a| Host  l| Host  t| Host  i| Host  m| Host  e| Host   | Host  U| Host  I| Host  "| Host   | Host  p| Host  r| Host  o| Host  b| Host  l| Host  e| Host  m| Host  s| Host   | Host  c| Host  o| Host  l| Host  l| Host  a| Host  p| Host  s| Host  e| Host   | Host  i| Host  n| Host  t| Host  o| Host  :| Host  
+| Host  | Host  *| Host  *| Host  s| Host  e| Host  n| Host  d| Host   | Host  a| Host   | Host  s| Host  n| Host  a| Host  p| Host  s| Host  h| Host  o| Host  t| Host  ,| Host   | Host  t| Host  h| Host  e| Host  n| Host   | Host  s| Host  e| Host  n| Host  d| Host   | Host  p| Host  a| Host  t| Host  c| Host  h| Host  e| Host  s| Host  *| Host  *| Host  .| Host   | Host  G| Host  e| Host  m| Host  m| Host  a| Host  P| Host  o| Host  d| Host  '| Host  s| Host   | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host   | Host  s| Host  h| Host  i| Host  p| Host  s| Host   | Host  t| Host  h| Host  a| Host  t| Host  
+| Host  | Host  o| Host  u| Host  t| Host   | Host  o| Host  f| Host   | Host  t| Host  h| Host  e| Host   | Host  b| Host  o| Host  x| Host  .| Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  T| Host  h| Host  e| Host   | Host  p| Host  a| Host  t| Host  t| Host  e| Host  r| Host  n| Host  
+| Host  | Host  
+| Host  | Host  H| Host  o| Host  s| Host  t| Host   | Host  e| Host  m| Host  i| Host  t| Host  s| Host  :| Host  
+| Host  | Host  
+| Host  | Host  `| Host  `| Host  `| Host  j| Host  s| Host  o| Host  n| Host  
+| Host  | Host  {| Host   | Host  "| Host  t| Host  y| Host  p| Host  e| Host  "| Host  :| Host   | Host  "| Host  S| Host  T| Host  A| Host  T| Host  E| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  "| Host  ,| Host   | Host  "| Host  t| Host  h| Host  r| Host  e| Host  a| Host  d| Host  I| Host  d| Host  "| Host  :| Host   | Host  "| Host  .| Host  .| Host  .| Host  "| Host  ,| Host   | Host  "| Host  s| Host  n| Host  a| Host  p| Host  s| Host  h| Host  o| Host  t| Host  "| Host  :| Host   | Host  {| Host   | Host  "| Host  c| Host  a| Host  r| Host  t| Host  "| Host  :| Host   | Host  [| Host  ]| Host  ,| Host   | Host  "| Host  s| Host  u| Host  b| Host  t| Host  o| Host  t| Host  a| Host  l| Host  C| Host  e| Host  n| Host  t| Host  s| Host  "| Host  :| Host   | Host  0| Host  ,| Host   | Host  "| Host  s| Host  t| Host  a| Host  t| Host  u| Host  s| Host  "| Host  :| Host   | Host  "| Host  o| Host  p| Host  e| Host  n| Host  "| Host   | Host  }| Host   | Host  }| Host  
+| Host  | Host  `| Host  `| Host  `| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  e| Host  n| Host   | Host  l| Host  a| Host  t| Host  e| Host  r| Host  :| Host  
+| Host  | Host  
+| Host  | Host  `| Host  `| Host  `| Host  j| Host  s| Host  o| Host  n| Host  
+| Host  | Host  {| Host  
+| Host  | Host   | Host   | Host  "| Host  t| Host  y| Host  p| Host  e| Host  "| Host  :| Host   | Host  "| Host  S| Host  T| Host  A| Host  T| Host  E| Host  _| Host  D| Host  E| Host  L| Host  T| Host  A| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  t| Host  h| Host  r| Host  e| Host  a| Host  d| Host  I| Host  d| Host  "| Host  :| Host   | Host  "| Host  .| Host  .| Host  .| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  d| Host  e| Host  l| Host  t| Host  a| Host  "| Host  :| Host   | Host  [| Host  
+| Host  | Host   | Host   | Host   | Host   | Host  {| Host   | Host  "| Host  o| Host  p| Host  "| Host  :| Host   | Host  "| Host  a| Host  d| Host  d| Host  "| Host  ,| Host   | Host  "| Host  p| Host  a| Host  t| Host  h| Host  "| Host  :| Host   | Host  "| Host  /| Host  c| Host  a| Host  r| Host  t| Host  /| Host  0| Host  "| Host  ,| Host   | Host  "| Host  v| Host  a| Host  l| Host  u| Host  e| Host  "| Host  :| Host   | Host  {| Host   | Host  "| Host  n| Host  a| Host  m| Host  e| Host  "| Host  :| Host   | Host  "| Host  P| Host  i| Host  z| Host  z| Host  a| Host  "| Host  ,| Host   | Host  "| Host  p| Host  r| Host  i| Host  c| Host  e| Host  C| Host  e| Host  n| Host  t| Host  s| Host  "| Host  :| Host   | Host  1| Host  4| Host  0| Host  0| Host   | Host  }| Host   | Host  }| Host  ,| Host  
+| Host  | Host   | Host   | Host   | Host   | Host  {| Host   | Host  "| Host  o| Host  p| Host  "| Host  :| Host   | Host  "| Host  r| Host  e| Host  p| Host  l| Host  a| Host  c| Host  e| Host  "| Host  ,| Host   | Host  "| Host  p| Host  a| Host  t| Host  h| Host  "| Host  :| Host   | Host  "| Host  /| Host  s| Host  u| Host  b| Host  t| Host  o| Host  t| Host  a| Host  l| Host  C| Host  e| Host  n| Host  t| Host  s| Host  "| Host  ,| Host   | Host  "| Host  v| Host  a| Host  l| Host  u| Host  e| Host  "| Host  :| Host   | Host  1| Host  4| Host  0| Host  0| Host   | Host  }| Host  
+| Host  | Host   | Host   | Host  ]| Host  
+| Host  | Host  }| Host  
+| Host  | Host  `| Host  `| Host  `| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  e| Host   | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host   | Host  *| Host  *| Host  a| Host  u| Host  t| Host  o| Host  -| Host  a| Host  p| Host  p| Host  l| Host  i| Host  e| Host  s| Host  *| Host  *| Host   | Host  b| Host  o| Host  t| Host  h| Host   | Host  t| Host  o| Host   | Host  `| Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host  .| Host  s| Host  t| Host  a| Host  t| Host  e| Host  `| Host   | Host  a| Host  n| Host  d| Host   | Host  e| Host  m| Host  i| Host  t| Host  s| Host   | Host  a| Host  
+| Host  | Host  c| Host  o| Host  n| Host  s| Host  o| Host  l| Host  i| Host  d| Host  a| Host  t| Host  e| Host  d| Host   | Host  `| Host  s| Host  t| Host  a| Host  t| Host  e| Host  .| Host  c| Host  h| Host  a| Host  n| Host  g| Host  e| Host  d| Host  `| Host  .| Host   | Host  Y| Host  o| Host  u| Host  r| Host   | Host  h| Host  o| Host  s| Host  t| Host   | Host  c| Host  o| Host  d| Host  e| Host   | Host  s| Host  u| Host  b| Host  s| Host  c| Host  r| Host  i| Host  b| Host  e| Host  s| Host   | Host  o| Host  n| Host  c| Host  e| Host   | Host  a| Host  n| Host  d| Host  
+| Host  | Host  r| Host  e| Host  -| Host  r| Host  e| Host  n| Host  d| Host  e| Host  r| Host  s| Host  :| Host  
+| Host  | Host  
+| Host  | Host  `| Host  `| Host  `| Host  t| Host  s| Host  
+| Host  | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host  .| Host  e| Host  v| Host  e| Host  n| Host  t| Host  s| Host  .| Host  o| Host  n| Host  (| Host  "| Host  s| Host  t| Host  a| Host  t| Host  e| Host  .| Host  c| Host  h| Host  a| Host  n| Host  g| Host  e| Host  d| Host  "| Host  ,| Host   | Host  (| Host  {| Host   | Host  s| Host  t| Host  a| Host  t| Host  e| Host   | Host  }| Host  )| Host   | Host  =| Host  >| Host   | Host  {| Host  
+| Host  | Host   | Host   | Host  r| Host  e| Host  n| Host  d| Host  e| Host  r| Host  C| Host  a| Host  r| Host  t| Host  (| Host  s| Host  t| Host  a| Host  t| Host  e| Host  )| Host  ;| Host  
+| Host  | Host  }| Host  )| Host  ;| Host  
+| Host  | Host  `| Host  `| Host  `| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  a| Host  t| Host  '| Host  s| Host   | Host  t| Host  h| Host  e| Host   | Host  w| Host  h| Host  o| Host  l| Host  e| Host   | Host  p| Host  a| Host  t| Host  t| Host  e| Host  r| Host  n| Host  .| Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  W| Host  h| Host  y| Host   | Host  J| Host  S| Host  O| Host  N| Host   | Host  P| Host  a| Host  t| Host  c| Host  h| Host   | Host  (| Host  R| Host  F| Host  C| Host   | Host  6| Host  9| Host  0| Host  2| Host  )| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  e| Host   | Host  p| Host  a| Host  t| Host  c| Host  h| Host   | Host  o| Host  p| Host  e| Host  r| Host  a| Host  t| Host  i| Host  o| Host  n| Host  s| Host   | Host  c| Host  o| Host  m| Host  e| Host   | Host  f| Host  r| Host  o| Host  m| Host   | Host  a| Host   | Host  w| Host  e| Host  l| Host  l| Host  -| Host  k| Host  n| Host  o| Host  w| Host  n| Host   | Host  I| Host  E| Host  T| Host  F| Host   | Host  s| Host  t| Host  a| Host  n| Host  d| Host  a| Host  r| Host  d| Host  :| Host  
+| Host  | Host  
+| Host  | Host  -| Host   | Host  `| Host  a| Host  d| Host  d| Host  `| Host   | Host  â| Host  €| Host  ”| Host   | Host  i| Host  n| Host  s| Host  e| Host  r| Host  t| Host   | Host  a| Host  t| Host   | Host  a| Host   | Host  p| Host  a| Host  t| Host  h| Host  
+| Host  | Host  -| Host   | Host  `| Host  r| Host  e| Host  p| Host  l| Host  a| Host  c| Host  e| Host  `| Host   | Host  â| Host  €| Host  ”| Host   | Host  o| Host  v| Host  e| Host  r| Host  w| Host  r| Host  i| Host  t| Host  e| Host   | Host  a| Host  t| Host   | Host  a| Host   | Host  p| Host  a| Host  t| Host  h| Host  
+| Host  | Host  -| Host   | Host  `| Host  r| Host  e| Host  m| Host  o| Host  v| Host  e| Host  `| Host   | Host  â| Host  €| Host  ”| Host   | Host  d| Host  e| Host  l| Host  e| Host  t| Host  e| Host   | Host  a| Host  t| Host   | Host  a| Host   | Host  p| Host  a| Host  t| Host  h| Host  
+| Host  | Host  -| Host   | Host  `| Host  m| Host  o| Host  v| Host  e| Host  `| Host   | Host  /| Host   | Host  `| Host  c| Host  o| Host  p| Host  y| Host  `| Host   | Host  â| Host  €| Host  ”| Host   | Host  a| Host  l| Host  s| Host  o| Host   | Host  s| Host  u| Host  p| Host  p| Host  o| Host  r| Host  t| Host  e| Host  d| Host   | Host  b| Host  u| Host  t| Host   | Host  r| Host  a| Host  r| Host  e| Host  l| Host  y| Host   | Host  u| Host  s| Host  e| Host  d| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  e| Host   | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host   | Host  a| Host  p| Host  p| Host  l| Host  i| Host  e| Host  s| Host   | Host  t| Host  h| Host  e| Host  m| Host   | Host  i| Host  n| Host   | Host  o| Host  r| Host  d| Host  e| Host  r| Host  .| Host   | Host  N| Host  o| Host   | Host  c| Host  u| Host  s| Host  t| Host  o| Host  m| Host   | Host  d| Host  i| Host  f| Host  f| Host   | Host  f| Host  o| Host  r| Host  m| Host  a| Host  t| Host  .| Host   | Host  N| Host  o| Host   | Host  c| Host  u| Host  s| Host  t| Host  o| Host  m| Host  
+| Host  | Host  p| Host  a| Host  t| Host  c| Host  h| Host  e| Host  r| Host  .| Host   | Host  O| Host  r| Host  i| Host  g| Host  i| Host  n| Host  s| Host   | Host  g| Host  e| Host  n| Host  e| Host  r| Host  a| Host  t| Host  e| Host   | Host  t| Host  h| Host  e| Host  m| Host   | Host  w| Host  i| Host  t| Host  h| Host   | Host  a| Host  n| Host  y| Host   | Host  J| Host  S| Host  O| Host  N| Host  -| Host  P| Host  a| Host  t| Host  c| Host  h| Host   | Host  l| Host  i| Host  b| Host  r| Host  a| Host  r| Host  y| Host  ;| Host   | Host  t| Host  h| Host  e| Host   | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host  
+| Host  | Host  p| Host  a| Host  r| Host  s| Host  e| Host  s| Host   | Host  t| Host  h| Host  e| Host  m| Host   | Host  w| Host  i| Host  t| Host  h| Host   | Host  n| Host  o| Host   | Host  e| Host  x| Host  t| Host  r| Host  a| Host   | Host  d| Host  e| Host  p| Host  e| Host  n| Host  d| Host  e| Host  n| Host  c| Host  i| Host  e| Host  s| Host  .| Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  `| Host  M| Host  E| Host  S| Host  S| Host  A| Host  G| Host  E| Host  S| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  `| Host   | Host  i| Host  s| Host   | Host  t| Host  h| Host  e| Host   | Host  s| Host  a| Host  m| Host  e| Host   | Host  p| Host  a| Host  t| Host  t| Host  e| Host  r| Host  n| Host   | Host  f| Host  o| Host  r| Host   | Host  c| Host  h| Host  a| Host  t| Host   | Host  h| Host  i| Host  s| Host  t| Host  o| Host  r| Host  y| Host  
+| Host  | Host  
+| Host  | Host  W| Host  h| Host  e| Host  n| Host   | Host  a| Host   | Host  H| Host  o| Host  s| Host  t| Host   | Host  p| Host  i| Host  c| Host  k| Host  s| Host   | Host  u| Host  p| Host   | Host  a| Host   | Host  p| Host  r| Host  e| Host  v| Host  i| Host  o| Host  u| Host  s| Host  l| Host  y| Host  -| Host  a| Host  c| Host  t| Host  i| Host  v| Host  e| Host   | Host  c| Host  o| Host  n| Host  v| Host  e| Host  r| Host  s| Host  a| Host  t| Host  i| Host  o| Host  n| Host  
+| Host  | Host  (| Host  v| Host  i| Host  s| Host  i| Host  t| Host  o| Host  r| Host   | Host  r| Host  e| Host  f| Host  r| Host  e| Host  s| Host  h| Host  e| Host  d| Host  ;| Host   | Host  n| Host  e| Host  w| Host   | Host  W| Host  e| Host  b| Host  R| Host  T| Host  C| Host   | Host  p| Host  e| Host  e| Host  r| Host   | Host  w| Host  i| Host  t| Host  h| Host   | Host  s| Host  a| Host  m| Host  e| Host   | Host  `| Host  c| Host  o| Host  n| Host  v| Host  e| Host  r| Host  s| Host  a| Host  t| Host  i| Host  o| Host  n| Host  I| Host  d| Host  `| Host  )| Host  ,| Host   | Host  i| Host  t| Host  
+| Host  | Host  s| Host  e| Host  n| Host  d| Host  s| Host   | Host  a| Host   | Host  `| Host  M| Host  E| Host  S| Host  S| Host  A| Host  G| Host  E| Host  S| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  `| Host   | Host  t| Host  o| Host   | Host  r| Host  e| Host  h| Host  y| Host  d| Host  r| Host  a| Host  t| Host  e| Host   | Host  t| Host  h| Host  e| Host   | Host  b| Host  r| Host  o| Host  w| Host  s| Host  e| Host  r| Host  :| Host  
+| Host  | Host  
+| Host  | Host  `| Host  `| Host  `| Host  j| Host  s| Host  o| Host  n| Host  
+| Host  | Host  {| Host  
+| Host  | Host   | Host   | Host  "| Host  t| Host  y| Host  p| Host  e| Host  "| Host  :| Host   | Host  "| Host  M| Host  E| Host  S| Host  S| Host  A| Host  G| Host  E| Host  S| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  t| Host  h| Host  r| Host  e| Host  a| Host  d| Host  I| Host  d| Host  "| Host  :| Host   | Host  "| Host  .| Host  .| Host  .| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host  s| Host  "| Host  :| Host   | Host  [| Host  
+| Host  | Host   | Host   | Host   | Host   | Host  {| Host   | Host  "| Host  r| Host  o| Host  l| Host  e| Host  "| Host  :| Host   | Host  "| Host  u| Host  s| Host  e| Host  r| Host  "| Host  ,| Host   | Host  "| Host  c| Host  o| Host  n| Host  t| Host  e| Host  n| Host  t| Host  "| Host  :| Host   | Host  "| Host  H| Host  i| Host  "| Host   | Host  }| Host  ,| Host  
+| Host  | Host   | Host   | Host   | Host   | Host  {| Host   | Host  "| Host  r| Host  o| Host  l| Host  e| Host  "| Host  :| Host   | Host  "| Host  a| Host  s| Host  s| Host  i| Host  s| Host  t| Host  a| Host  n| Host  t| Host  "| Host  ,| Host   | Host  "| Host  c| Host  o| Host  n| Host  t| Host  e| Host  n| Host  t| Host  "| Host  :| Host   | Host  "| Host  H| Host  e| Host  l| Host  l| Host  o| Host  ,| Host   | Host  h| Host  o| Host  w| Host   | Host  c| Host  a| Host  n| Host   | Host  I| Host   | Host  h| Host  e| Host  l| Host  p| Host  ?| Host  "| Host   | Host  }| Host  
+| Host  | Host   | Host   | Host  ]| Host  
+| Host  | Host  }| Host  
+| Host  | Host  `| Host  `| Host  `| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  e| Host   | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host   | Host  a| Host  u| Host  t| Host  o| Host  -| Host  a| Host  p| Host  p| Host  l| Host  i| Host  e| Host  s| Host   | Host  i| Host  t| Host   | Host  v| Host  i| Host  a| Host   | Host  `| Host  c| Host  h| Host  a| Host  t| Host  .| Host  s| Host  e| Host  t| Host  H| Host  i| Host  s| Host  t| Host  o| Host  r| Host  y| Host  `| Host   | Host  a| Host  n| Host  d| Host   | Host  f| Host  i| Host  r| Host  e| Host  s| Host   | Host  a| Host  
+| Host  | Host  `| Host  c| Host  h| Host  a| Host  t| Host  .| Host  h| Host  i| Host  s| Host  t| Host  o| Host  r| Host  y| Host  `| Host   | Host  e| Host  v| Host  e| Host  n| Host  t| Host   | Host  f| Host  o| Host  r| Host   | Host  a| Host  n| Host  y| Host   | Host  h| Host  o| Host  s| Host  t| Host   | Host  t| Host  h| Host  a| Host  t| Host  '| Host  s| Host   | Host  t| Host  r| Host  a| Host  c| Host  k| Host  i| Host  n| Host  g| Host   | Host  i| Host  t| Host   | Host  s| Host  e| Host  p| Host  a| Host  r| Host  a| Host  t| Host  e| Host  l| Host  y| Host  .| Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  `| Host  A| Host  C| Host  T| Host  I| Host  V| Host  I| Host  T| Host  Y| Host  _| Host  *| Host  `| Host   | Host  f| Host  o| Host  r| Host   | Host  p| Host  e| Host  r| Host  -| Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host   | Host  s| Host  i| Host  d| Host  e| Host  -| Host  p| Host  a| Host  n| Host  e| Host  l| Host   | Host  U| Host  I| Host  
+| Host  | Host  
+| Host  | Host  T| Host  o| Host  o| Host  l| Host   | Host  e| Host  x| Host  e| Host  c| Host  u| Host  t| Host  i| Host  o| Host  n| Host   | Host  s| Host  o| Host  m| Host  e| Host  t| Host  i| Host  m| Host  e| Host  s| Host   | Host  n| Host  e| Host  e| Host  d| Host  s| Host   | Host  r| Host  i| Host  c| Host  h| Host  e| Host  r| Host   | Host  p| Host  e| Host  r| Host  -| Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host   | Host  s| Host  t| Host  a| Host  t| Host  e| Host   | Host  t| Host  h| Host  a| Host  n| Host   | Host  f| Host  i| Host  t| Host  s| Host   | Host  i| Host  n| Host  
+| Host  | Host  c| Host  h| Host  a| Host  t| Host  .| Host   | Host  `| Host  A| Host  C| Host  T| Host  I| Host  V| Host  I| Host  T| Host  Y| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  `| Host   | Host  +| Host   | Host  `| Host  A| Host  C| Host  T| Host  I| Host  V| Host  I| Host  T| Host  Y| Host  _| Host  D| Host  E| Host  L| Host  T| Host  A| Host  `| Host   | Host  a| Host  r| Host  e| Host   | Host  s| Host  c| Host  o| Host  p| Host  e| Host  d| Host   | Host  t| Host  o| Host   | Host  a| Host   | Host  s| Host  i| Host  n| Host  g| Host  l| Host  e| Host  
+| Host  | Host  `| Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host  I| Host  d| Host  `| Host   | Host  a| Host  n| Host  d| Host   | Host  c| Host  a| Host  r| Host  r| Host  y| Host   | Host  a| Host  n| Host   | Host  a| Host  r| Host  b| Host  i| Host  t| Host  r| Host  a| Host  r| Host  y| Host   | Host  `| Host  c| Host  o| Host  n| Host  t| Host  e| Host  n| Host  t| Host  `| Host   | Host  p| Host  a| Host  y| Host  l| Host  o| Host  a| Host  d| Host  :| Host  
+| Host  | Host  
+| Host  | Host  `| Host  `| Host  `| Host  j| Host  s| Host  o| Host  n| Host  
+| Host  | Host  {| Host  
+| Host  | Host   | Host   | Host  "| Host  t| Host  y| Host  p| Host  e| Host  "| Host  :| Host   | Host  "| Host  A| Host  C| Host  T| Host  I| Host  V| Host  I| Host  T| Host  Y| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host  I| Host  d| Host  "| Host  :| Host   | Host  "| Host  m| Host  s| Host  g| Host  _| Host  4| Host  2| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  a| Host  c| Host  t| Host  i| Host  v| Host  i| Host  t| Host  y| Host  T| Host  y| Host  p| Host  e| Host  "| Host  :| Host   | Host  "| Host  B| Host  O| Host  O| Host  K| Host  I| Host  N| Host  G| Host  _| Host  F| Host  O| Host  R| Host  M| Host  "| Host  ,| Host  
+| Host  | Host   | Host   | Host  "| Host  c| Host  o| Host  n| Host  t| Host  e| Host  n| Host  t| Host  "| Host  :| Host   | Host  {| Host   | Host  "| Host  p| Host  a| Host  s| Host  s| Host  e| Host  n| Host  g| Host  e| Host  r| Host  s| Host  "| Host  :| Host   | Host  [| Host  ]| Host  ,| Host   | Host  "| Host  d| Host  e| Host  s| Host  t| Host  i| Host  n| Host  a| Host  t| Host  i| Host  o| Host  n| Host  "| Host  :| Host   | Host  n| Host  u| Host  l| Host  l| Host   | Host  }| Host  
+| Host  | Host  }| Host  
+| Host  | Host  `| Host  `| Host  `| Host  
+| Host  | Host  
+| Host  | Host  T| Host  h| Host  e| Host   | Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host   | Host  d| Host  o| Host  e| Host  s| Host   | Host  *| Host  *| Host  n| Host  o| Host  t| Host  *| Host  *| Host   | Host  a| Host  u| Host  t| Host  o| Host  -| Host  a| Host  p| Host  p| Host  l| Host  y| Host   | Host  a| Host  c| Host  t| Host  i| Host  v| Host  i| Host  t| Host  i| Host  e| Host  s| Host   | Host  (| Host  m| Host  u| Host  l| Host  t| Host  i| Host  p| Host  l| Host  e| Host   | Host  m| Host  a| Host  y| Host   | Host  c| Host  o| Host  e| Host  x| Host  i| Host  s| Host  t| Host  
+| Host  | Host  p| Host  e| Host  r| Host   | Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host  )| Host  .| Host   | Host  T| Host  h| Host  e| Host   | Host  h| Host  o| Host  s| Host  t| Host   | Host  s| Host  u| Host  b| Host  s| Host  c| Host  r| Host  i| Host  b| Host  e| Host  s| Host   | Host  a| Host  n| Host  d| Host   | Host  r| Host  e| Host  n| Host  d| Host  e| Host  r| Host  s| Host   | Host  d| Host  i| Host  r| Host  e| Host  c| Host  t| Host  l| Host  y| Host  .| Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  P| Host  i| Host  c| Host  k| Host  i| Host  n| Host  g| Host   | Host  t| Host  h| Host  e| Host   | Host  r| Host  i| Host  g| Host  h| Host  t| Host   | Host  e| Host  v| Host  e| Host  n| Host  t| Host  
+| Host  | Host  
+| Host  | Host  || Host   | Host  U| Host  s| Host  e| Host   | Host  t| Host  h| Host  i| Host  s| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host   | Host  W| Host  h| Host  e| Host  n| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host  
+| Host  | Host  || Host   | Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host   | Host  || Host   | Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host  -| Host   | Host  || Host  
+| Host  | Host  || Host   | Host  `| Host  S| Host  T| Host  A| Host  T| Host  E| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  `| Host   | Host   | Host   | Host  || Host   | Host  W| Host  h| Host  o| Host  l| Host  e| Host  -| Host  t| Host  h| Host  r| Host  e| Host  a| Host  d| Host   | Host  s| Host  t| Host  a| Host  t| Host  e| Host  .| Host   | Host  R| Host  e| Host  s| Host  e| Host  t| Host  .| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host  
+| Host  | Host  || Host   | Host  `| Host  S| Host  T| Host  A| Host  T| Host  E| Host  _| Host  D| Host  E| Host  L| Host  T| Host  A| Host  `| Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host   | Host  I| Host  n| Host  c| Host  r| Host  e| Host  m| Host  e| Host  n| Host  t| Host  a| Host  l| Host   | Host  c| Host  h| Host  a| Host  n| Host  g| Host  e| Host   | Host  t| Host  o| Host   | Host  t| Host  h| Host  r| Host  e| Host  a| Host  d| Host   | Host  s| Host  t| Host  a| Host  t| Host  e| Host  .| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host  
+| Host  | Host  || Host   | Host  `| Host  M| Host  E| Host  S| Host  S| Host  A| Host  G| Host  E| Host  S| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  `| Host  || Host   | Host  R| Host  e| Host  s| Host  t| Host  o| Host  r| Host  e| Host   | Host  c| Host  h| Host  a| Host  t| Host   | Host  h| Host  i| Host  s| Host  t| Host  o| Host  r| Host  y| Host   | Host  (| Host  r| Host  e| Host  c| Host  o| Host  n| Host  n| Host  e| Host  c| Host  t| Host  ,| Host   | Host  s| Host  e| Host  r| Host  v| Host  e| Host  r| Host   | Host  r| Host  e| Host  s| Host  t| Host  a| Host  r| Host  t| Host  )| Host  .| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host  
+| Host  | Host  || Host   | Host  `| Host  A| Host  C| Host  T| Host  I| Host  V| Host  I| Host  T| Host  Y| Host  _| Host  S| Host  N| Host  A| Host  P| Host  S| Host  H| Host  O| Host  T| Host  `| Host  || Host   | Host  N| Host  e| Host  w| Host   | Host  p| Host  e| Host  r| Host  -| Host  m| Host  e| Host  s| Host  s| Host  a| Host  g| Host  e| Host   | Host  s| Host  i| Host  d| Host  e| Host   | Host  p| Host  a| Host  n| Host  e| Host  l| Host   | Host  (| Host  t| Host  o| Host  o| Host  l| Host   | Host  f| Host  o| Host  r| Host  m| Host  ,| Host   | Host  d| Host  o| Host  c| Host   | Host  p| Host  r| Host  e| Host  v| Host  i| Host  e| Host  w| Host  ,| Host   | Host  â| Host  €| Host  ¦| Host  )| Host  .| Host   | Host  || Host  
+| Host  | Host  || Host   | Host  `| Host  A| Host  C| Host  T| Host  I| Host  V| Host  I| Host  T| Host  Y| Host  _| Host  D| Host  E| Host  L| Host  T| Host  A| Host  `| Host   | Host   | Host   | Host  || Host   | Host  U| Host  p| Host  d| Host  a| Host  t| Host  e| Host   | Host  a| Host  n| Host   | Host  e| Host  x| Host  i| Host  s| Host  t| Host  i| Host  n| Host  g| Host   | Host  a| Host  c| Host  t| Host  i| Host  v| Host  i| Host  t| Host  y| Host   | Host  p| Host  a| Host  n| Host  e| Host  l| Host  .| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host  
+| Host  | Host  || Host   | Host  `| Host  C| Host  U| Host  S| Host  T| Host  O| Host  M| Host  `| Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host   | Host  || Host   | Host  O| Host  n| Host  e| Host  -| Host  s| Host  h| Host  o| Host  t| Host   | Host  U| Host  I| Host   | Host  a| Host  c| Host  t| Host  i| Host  o| Host  n| Host   | Host  (| Host  a| Host  l| Host  e| Host  r| Host  t| Host  ,| Host   | Host  m| Host  o| Host  d| Host  a| Host  l| Host   | Host  t| Host  r| Host  i| Host  g| Host  g| Host  e| Host  r| Host  )| Host  .| Host   | Host  N| Host  o| Host   | Host  s| Host  t| Host  o| Host  r| Host  e| Host   | Host  a| Host  p| Host  p| Host  l| Host  i| Host  e| Host  d| Host  .| Host   | Host  || Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  S| Host  e| Host  e| Host   | Host  i| Host  t| Host   | Host  r| Host  u| Host  n| Host  
+| Host  | Host  
+| Host  The [restaurant-pod example](https://github.com/apprider/gemmapod/tree/main/examples/restaurant-pod)
+| Host  s| Host  h| Host  i| Host  p| Host  s| Host   | Host  a| Host   | Host  s| Host  i| Host  m| Host  u| Host  l| Host  a| Host  t| Host  o| Host  r| Host   | Host  t| Host  h| Host  a| Host  t| Host   | Host  e| Host  m| Host  i| Host  t| Host  s| Host   | Host  t| Host  h| Host  e| Host   | Host  f| Host  u| Host  l| Host  l| Host   | Host  c| Host  a| Host  r| Host  t| Host   | Host  e| Host  v| Host  e| Host  n| Host  t| Host   | Host  s| Host  e| Host  q| Host  u| Host  e| Host  n| Host  c| Host  e| Host   | Host  +| Host   | Host  a| Host   | Host  h| Host  o| Host  s| Host  t| Host   | Host  H| Host  T| Host  M| Host  L| Host  
+| Host  | Host  p| Host  a| Host  g| Host  e| Host   | Host  t| Host  h| Host  a| Host  t| Host   | Host  r| Host  e| Host  n| Host  d| Host  e| Host  r| Host  s| Host   | Host  t| Host  h| Host  e| Host   | Host  c| Host  a| Host  r| Host  t| Host   | Host  w| Host  i| Host  t| Host  h| Host   | Host  `| Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host  .| Host  e| Host  v| Host  e| Host  n| Host  t| Host  s| Host  .| Host  o| Host  n| Host  (| Host  "| Host  s| Host  t| Host  a| Host  t| Host  e| Host  .| Host  c| Host  h| Host  a| Host  n| Host  g| Host  e| Host  d| Host  "| Host  ,| Host   | Host  â| Host  €| Host  ¦| Host  )| Host  `| Host  .| Host  
+| Host  | Host  
+| Host  | Host  #| Host  #| Host   | Host  S| Host  e| Host  e| Host   | Host  a| Host  l| Host  s| Host  o| Host  
+| Host  | Host  
+| Host  | Host  -| Host   | Host  [| Host  C| Host  u| Host  s| Host  t| Host  o| Host  m| Host   | Host  U| Host  I| Host   | Host  d| Host  r| Host  i| Host  v| Host  e| Host  n| Host   | Host  b| Host  y| Host   | Host  e| Host  v| Host  e| Host  n| Host  t| Host  s| Host  ]| Host  (| Host  /| Host  d| Host  o| Host  c| Host  s| Host  /| Host  g| Host  u| Host  i| Host  d| Host  e| Host  s| Host  /| Host  c| Host  u| Host  s| Host  t| Host  o| Host  m| Host  -| Host  u| Host  i| Host  -| Host  w| Host  i| Host  t| Host  h| Host  -| Host  e| Host  v| Host  e| Host  n| Host  t| Host  s| Host  )| Host  
+| Host  | Host  -| Host   | Host  [| Host  R| Host  e| Host  s| Host  t| Host  a| Host  u| Host  r| Host  a| Host  n| Host  t| Host   | Host  p| Host  o| Host  d| Host   | Host  r| Host  e| Host  c| Host  i| Host  p| Host  e| Host  ]| Host  (| Host  /| Host  d| Host  o| Host  c| Host  s| Host  /| Host  r| Host  e| Host  c| Host  i| Host  p| Host  e| Host  s| Host  /| Host  r| Host  e| Host  s| Host  t| Host  a| Host  u| Host  r| Host  a| Host  n| Host  t| Host  -| Host  p| Host  o| Host  d| Host  )| Host   | Host  (| Host  T| Host  O| Host  D| Host  O| Host  )| Host  
+| Host  | Host  -| Host   | Host  [| Host  R| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host   | Host  s| Host  t| Host  a| Host  t| Host  e| Host   | Host  s| Host  t| Host  o| Host  r| Host  e| Host   | Host  r| Host  e| Host  f| Host  e| Host  r| Host  e| Host  n| Host  c| Host  e| Host  ]| Host  (| Host  /| Host  d| Host  o| Host  c| Host  s| Host  /| Host  r| Host  e| Host  f| Host  e| Host  r| Host  e| Host  n| Host  c| Host  e| Host  /| Host  r| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host  /| Host  R| Host  u| Host  n| Host  t| Host  i| Host  m| Host  e| Host  S| Host  t| Host  a| Host  t| Host  e| Host  S| Host  t| Host  o| Host  r| Host  e| Host  )| Host  
+| Host  | Host  -| Host   | Host  [| Host  D| Host  A| Host  R| Host  T| Host  C| Host   | Host  U| Host  I| Host   | Host  e| Host  v| Host  e| Host  n| Host  t| Host  s| Host   | Host  r| Host  e| Host  f| Host  e| Host  r| Host  e| Host  n| Host  c| Host  e| Host  ]| Host  (| Host  /| Host  d| Host  o| Host  c| Host  s| Host  /| Host  r| Host  e| Host  f| Host  e| Host  r| Host  e| Host  n| Host  c| Host  e| Host  /| Host  d| Host  a| Host  r| Host  t| Host  c| Host  /| Host  u| Host  i| Host  -| Host  e| Host  v| Host  e| Host  n| Host  t| Host  s| Host  )| Host  
+| Host  

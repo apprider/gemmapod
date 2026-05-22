@@ -22,7 +22,7 @@
    DARTC   │ over WebRTC (primary)    transformers.js │ (fallback)
            ▼                                          ▼
    ┌──────────────────┐                     ┌──────────────────┐
-   │ origin daemon    │                     │ Gemma 4 E2B in   │
+   │ Host    │                     │ Gemma 4 E2B in   │
    │ (owner's box)    │                     │ visitor's browser│
    │  → Ollama        │                     │ (WebGPU, q4)     │
    │  → Gemma 4 E4B   │                     └──────────────────┘
@@ -47,7 +47,7 @@
 | [`packages/embed/`](packages/embed/README.md) | `@gemmapod/embed` — npm/CDN wrapper around the two shim IIFEs.                    |
 | [`packages/gemmapod/`](packages/gemmapod/)        | `gemmapod` — Unified owner CLI: `create` wizard, `run`, `rebuild`, `doctor`.         |
 | [`packages/toolkit/`](packages/toolkit/README.md)       | `@gemmapod/toolkit` — `gemmapod` CLI (deprecated, use `gemmapod`): `init` / `keygen` / `doctor` / `build`. |
-| [`packages/host/`](packages/host/README.md)   | `@gemmapod/host` — Owner-side daemon library. WebRTC + Ollama proxy + signed tool registry. |
+| [`packages/host/`](packages/host/README.md)   | `@gemmapod/host` — Host library. WebRTC + Ollama proxy + signed tool registry. |
 | [`packages/signal/`](packages/signal/README.md)     | `@gemmapod/signal` — Signaling broker + pluggable `Registry` interface.              |
 | [`apps/docs/`](apps/docs/README.md)               | Fumadocs site → docs.gemmapod.com.                                                  |
 | [`examples/`](examples/README.md)                 | hello-pod, script-tag-embed, nextjs-embed, react-headless, copilotkit-style, restaurant-pod, host-minimal, self-host-signaling, raj-card. |
@@ -171,7 +171,7 @@ pnpm dev:docs                 # http://localhost:3002
   surfaces a visible "gemmapod refused to mount" instead of a silently
   altered persona.
 - **Tools are signed and origin-enforced.** Packed pods carry the
-  signed manifest inside DARTC hello/chat payloads. The origin daemon
+  signed manifest inside DARTC hello/chat payloads. The Host
   verifies it again and exposes only locally-registered tools whose
   names appear in the signed manifest.
 - **Pluggable signaling backend.** `@gemmapod/signal`'s `Registry`

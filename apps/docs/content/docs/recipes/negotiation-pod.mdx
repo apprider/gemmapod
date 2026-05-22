@@ -55,7 +55,7 @@ description = "Pause the negotiation and notify Raj. Args: { reason: string, sti
   can't, say, transfer money or sign documents — those tools aren't on
   the list.
 - The full event log (`gemmapod.ui.event` envelopes including every
-  `propose_terms` call) is preserved on the owner's origin daemon for
+  `propose_terms` call) is preserved on the owner's Host for
   audit.
 
 ## Why this is hard (today)
@@ -76,7 +76,7 @@ A scoped subset:
 
 - Persona + system prompt with hard constraints (works now).
 - A "request a counter-offer" tool that emails Raj (works now).
-- A read-only audit log via `gemmapod.ui.event` on the origin daemon
+- A read-only audit log via `gemmapod.ui.event` on the Host
   (works now).
 
 The pod becomes an **opinionated counter-offer assistant** rather than

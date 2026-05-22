@@ -1,6 +1,6 @@
 ---
 title: gemmapod run
-description: Register a pod with the supervisor (starting one if needed). Lets you override the Ollama model at runtime.
+description: Register a pod with the Host (starting one if needed). Lets you override the Ollama model at runtime.
 ---
 
 ## Synopsis
@@ -11,8 +11,8 @@ gemmapod run <dir-or-toml> [--model <name>] [--port <n>] [--once]
 
 ## Description
 
-`gemmapod run` registers a pod with the running supervisor — and
-starts the supervisor in the foreground if none is running. The pod
+`gemmapod run` registers a pod with the running Host — and
+starts the Host in the foreground if none is running. The pod
 directory (or path to a `pod.toml`) is required.
 
 By default the model comes from `pod.toml`. You can override it for

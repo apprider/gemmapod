@@ -60,7 +60,7 @@ Briefly explain what you are when asked.
 preferred = ["webrtc", "fallback"]
 
 [transport.webrtc]
-signal_url = "wss://cloud.gemmapod.com/signal"
+signal_url = "wss://signal.gemmapod.com/signal"
 pod_id = "hello-pod"
 
 [transport.fallback]
@@ -69,7 +69,7 @@ model = "onnx-community/gemma-4-E2B-it-ONNX"
 
 The `signal_url` can point at:
 
-- The public broker at `wss://cloud.gemmapod.com/signal` (open to
+- The public broker at `wss://signal.gemmapod.com/signal` (open to
   anyone — convenient for demos).
 - A self-hosted broker (see [self-host signaling](/docs/guides/self-host-signaling)).
 - A local broker for dev (`ws://localhost:8080/signal`).
@@ -136,5 +136,5 @@ What happens:
 - [Build a pod-shaped runtime in React](/docs/quickstart/first-pod-react) — same
   pod, your own UI.
 - [Add a tool](/docs/guides/add-a-tool) — extend the agent beyond chat.
-- [Run your own origin daemon](/docs/guides/run-own-origin) — host the
+- [Run your own Host](/docs/guides/run-own-host) — host the
   Gemma model on your machine.

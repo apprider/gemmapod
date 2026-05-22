@@ -13,7 +13,7 @@
     "send-pod-by-email",
     "deploy-to-cloud",
     "self-host-signaling",
-    "run-own-origin",
+    "run-own-host",
     "in-browser-fallback",
     "conversation-memory",
     "state-and-snapshots"

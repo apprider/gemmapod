@@ -31,7 +31,7 @@ fabricate details Raj hasn't told you.
 preferred = ["webrtc", "fallback"]
 
 [transport.webrtc]
-signal_url = "wss://cloud.gemmapod.com/signal"
+signal_url = "wss://signal.gemmapod.com/signal"
 pod_id = "raj-card"
 
 [transport.fallback]
@@ -62,7 +62,7 @@ Email it. Embed it. Drop it on your portfolio via:
     persona: "Raj's AI business card.",
     systemPrompt: "…",        // mirror what's in pod.toml
     model: "gemma4:e4b",
-    transport: { webrtc: { signalUrl: "wss://cloud.gemmapod.com/signal", podId: "raj-card" } },
+    transport: { webrtc: { signalUrl: "wss://signal.gemmapod.com/signal", podId: "raj-card" } },
   });
 </script>
 ```
@@ -70,7 +70,7 @@ Email it. Embed it. Drop it on your portfolio via:
 ## Run the owner side
 
 ```sh
-SIGNAL_URL=wss://cloud.gemmapod.com/signal \
+SIGNAL_URL=wss://signal.gemmapod.com/signal \
 POD_ID=raj-card \
 OWNER_PUBKEY=<your_pubkey_hex> \
 npx @gemmapod/host

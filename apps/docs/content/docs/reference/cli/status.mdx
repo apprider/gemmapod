@@ -1,6 +1,6 @@
 ---
 title: gemmapod status
-description: Probe the running supervisor, Ollama, and signaling broker. Returns a runtime health table.
+description: Probe the running Host, Ollama, and signaling broker. Returns a runtime health table.
 ---
 
 ## Synopsis
@@ -11,20 +11,20 @@ gemmapod status
 
 ## Description
 
-Reads the discovery file at `~/.gemmapod/supervisor.json`, hits the
-supervisor's HTTP API, and probes Ollama and the signaling broker.
+Reads the discovery file at `~/.gemmapod/host.json`, hits the
+Host's HTTP API, and probes Ollama and the signaling broker.
 Prints a colored ✓/✗ table:
 
 ```
 ✓  Host       running (pid 12345, port 57447)
-✓  Discovery file   ~/.gemmapod/supervisor.json
+✓  Discovery file   ~/.gemmapod/host.json
 ✓  Ollama           http://localhost:11434 (3 models)
 ✓  Signal broker    https://signal.gemmapod.com (200, 240ms)
 ✓  Pods             2 registered, 2 running
 ```
 
-If the supervisor is not running, every row reports `not probed
-(supervisor down)` and the command exits non-zero.
+If the Host is not running, every row reports `not probed
+(Host down)` and the command exits non-zero.
 
 Use it from shell scripts to gate work on a healthy daemon, or as a
 first stop when something feels off.

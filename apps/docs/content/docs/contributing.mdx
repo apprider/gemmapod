@@ -43,7 +43,7 @@ you control cwd directly.
 
 ```sh
 pnpm -C packages/gemmapod build
-pnpm -C packages/host build      # if you touched origin
+pnpm -C packages/host build      # if you touched the host package
 
 # Then from any directory:
 node packages/gemmapod/dist/cli.js run examples/raj-card/pod.toml
@@ -55,7 +55,7 @@ node packages/gemmapod/dist/cli.js kill
 
 Closest to what an npm user gets, while still resolving
 `@gemmapod/host`, `@gemmapod/core`, `@gemmapod/shim` to your local
-workspace sources. Best for end-to-end testing of uncommitted origin
+workspace sources. Best for end-to-end testing of uncommitted host
 changes.
 
 ```sh
@@ -91,7 +91,7 @@ npx /abs/path/to/gemmapod-X.Y.Z.tgz run /abs/path/to/pod.toml
 ### Suggested smoke checklist before tagging a release
 
 ```sh
-# Terminal A: start supervisor on the default port
+# Terminal A: start Host on the default port
 node packages/gemmapod/dist/cli.js start --port 57447
 # → confirm dashboard loads at http://localhost:57447
 
