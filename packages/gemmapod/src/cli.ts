@@ -7,7 +7,7 @@ import { listCommand } from "./commands/list.js";
 import { stopCommand } from "./commands/stop.js";
 import { logsCommand } from "./commands/logs.js";
 import { startCommand } from "./commands/start.js";
-import { doctorCommand } from "./commands/doctor.js";
+import { statusCommand } from "./commands/status.js";
 
 function fail(e: Error): never {
   console.error("gemmapod:", e.message);
@@ -85,8 +85,8 @@ program
   );
 
 program
-  .command("doctor")
-  .description("Probe supervisor, Ollama, and signaling broker; print a status table.")
-  .action(() => doctorCommand().catch(fail));
+  .command("status")
+  .description("Probe supervisor, Ollama, and signaling broker; print a runtime status table.")
+  .action(() => statusCommand().catch(fail));
 
 program.parseAsync();

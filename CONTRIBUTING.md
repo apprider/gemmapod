@@ -67,7 +67,7 @@ pnpm -C packages/origin build      # only if you touched origin
 
 # Then from any directory:
 node packages/gemmapod/dist/cli.js run examples/raj-card/pod.toml
-node packages/gemmapod/dist/cli.js doctor
+node packages/gemmapod/dist/cli.js status
 node packages/gemmapod/dist/cli.js kill
 ```
 
@@ -85,7 +85,7 @@ pnpm -C packages/gemmapod link --global
 
 # From anywhere:
 gemmapod run /path/to/pod.toml
-gemmapod doctor
+gemmapod status
 
 # Cleanup:
 pnpm -C packages/gemmapod unlink --global
@@ -116,7 +116,7 @@ node packages/gemmapod/dist/cli.js start --port 57447
 # → confirm dashboard loads at http://localhost:57447
 
 # Terminal B
-node packages/gemmapod/dist/cli.js doctor          # all green
+node packages/gemmapod/dist/cli.js status          # all green
 node packages/gemmapod/dist/cli.js run /abs/path/to/raj-card/pod.toml
 #   → open dashboard, click "Quit GemmaPod" → farewell screen appears
 #   → restart, then test Ctrl+C twice (graceful drain → force quit)

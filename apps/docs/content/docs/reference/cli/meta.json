@@ -1,4 +1,4 @@
 {
   "title": "gemmapod CLI",
-  "pages": ["init", "keygen", "doctor", "build"]
+  "pages": ["init", "keygen", "doctor", "build", "status"]
 }

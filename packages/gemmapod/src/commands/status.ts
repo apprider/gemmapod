@@ -7,7 +7,7 @@ interface Row {
   detail: string;
 }
 
-export async function doctorCommand(): Promise<void> {
+export async function statusCommand(): Promise<void> {
   const rows: Row[] = [];
   const disc = await findLiveSupervisor();
   if (!disc) {
