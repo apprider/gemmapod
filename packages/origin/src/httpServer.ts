@@ -24,14 +24,17 @@ export function defaultPortCandidates(): number[] {
 export async function tryBindPorts(
   candidates: number[],
   hostname = "127.0.0.1",
-): Promise<{ server: ReturnType<typeof import("node:net").createServer>; port: number; close(): Promise<void> }> {
+): Promise<{ port: number; close(): Promise<void> }> {
   const { createServer } = await import("node:net");
   for (const port of candidates) {
     const srv = createServer();
-    const ok = await new Promise<boolean>((resolve) => {
+    const ok = await new Promise<boolean>((resolve, reject) => {
       const onErr = (e: NodeJS.ErrnoException): void => {
-        if (e.code === "EADDRINUSE" || e.code === "EACCES") resolve(false);
-        else { srv.close(); throw e; }
+        if (e.code === "EADDRINUSE" || e.code === "EACCES") {
+          srv.close(() => resolve(false));
+        } else {
+          srv.close(() => reject(e));
+        }
       };
       srv.once("error", onErr);
       srv.listen(port, hostname, () => {
@@ -41,13 +44,15 @@ export async function tryBindPorts(
     });
     if (ok) {
       return {
-        server: srv,
         port,
         close: () => new Promise((res) => srv.close(() => res())),
       };
     }
   }
-  throw new Error(`no free port in range ${candidates[0]}..${candidates[candidates.length - 1]}`);
+  throw new Error(
+    `no free port in range ${candidates[0]}..${candidates[candidates.length - 1]}. ` +
+    `Pass --port <n> to use a specific port.`,
+  );
 }
 
 export interface HttpServerConfig {
@@ -216,6 +221,11 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
     app.get("/*", serveStatic({ root: staticRel }));
   }
 
+  // tryBindPorts probes ports with a raw net.createServer(), then we close
+  // and hand the chosen port to @hono/node-server. There is a tiny race
+  // where another process could grab the port in the gap — acceptable for
+  // our single-machine, user-local supervisor where a collision would be
+  // caught by the second bind below failing loudly.
   const candidates = cfg.portCandidates ?? defaultPortCandidates();
   const probe = await tryBindPorts(candidates);
   const chosenPort = probe.port;
