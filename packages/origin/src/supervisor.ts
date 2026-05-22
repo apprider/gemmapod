@@ -96,11 +96,19 @@ export class Supervisor {
     // process with duplicates.
     process.on("uncaughtException", (e) => console.error("[supervisor] uncaught:", e));
     process.on("unhandledRejection", (e) => console.error("[supervisor] unhandled rejection:", e));
-    const shutdown = async (): Promise<void> => {
-      try { await this.shutdown(); } finally { process.exit(0); }
+    const { createShutdownController } = await import("./shutdownController.js");
+    const controller = createShutdownController({
+      drainTimeoutMs: 3000,
+      onGraceful: async () => {
+        await this.shutdown();
+      },
+      onForce: () => process.exit(130),
+    });
+    const handler = (): void => {
+      void controller.trigger("signal").then(() => process.exit(0));
     };
-    process.on("SIGINT", () => { void shutdown(); });
-    process.on("SIGTERM", () => { void shutdown(); });
+    process.on("SIGINT", handler);
+    process.on("SIGTERM", handler);
   }
 
   port(): number {
