@@ -1,5 +1,11 @@
 # @gemmapod/core
 
+## 0.3.1
+
+### Patch Changes
+
+- Rebuild WASM and shim distribution artifacts.
+
 ## 0.3.0
 
 ### Minor Changes

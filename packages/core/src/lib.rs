@@ -10,8 +10,12 @@ mod manifest;
 mod keys;
 
 pub use keys::{SigningKey, VerifyingKey};
-pub use manifest::{Manifest, ManifestError, SignedManifest, TransportSpec, ToolSpec};
+pub use manifest::{
+    Manifest, ManifestError, PodEventConfig, PodEventsConfig, SignedManifest, ToolSpec,
+    TransportSpec,
+};
 
+use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 /// Public test/library surface. Browsers go through `GemmaPodCore` below;
@@ -82,7 +86,11 @@ impl GemmaPodCore {
     pub fn verify_manifest(bytes: &[u8]) -> Result<JsValue, JsError> {
         let signed = SignedManifest::decode(bytes)?;
         signed.verify()?;
-        serde_wasm_bindgen::to_value(&signed.manifest).map_err(|e| JsError::new(&e.to_string()))
+        let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+        signed
+            .manifest
+            .serialize(&serializer)
+            .map_err(|e| JsError::new(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = signManifest)]

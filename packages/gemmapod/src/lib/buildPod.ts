@@ -24,6 +24,7 @@ export interface Manifest {
   owner_pubkey: string;
   transport: TransportSpec;
   tools: ToolSpec[];
+  events?: PodEventsConfig;
 }
 
 export interface TransportSpec {
@@ -36,6 +37,17 @@ export interface TransportSpec {
 export interface ToolSpec {
   name: string;
   description: string;
+}
+
+export interface PodEventConfig {
+  name: string;
+  value?: unknown;
+}
+
+export interface PodEventsConfig {
+  on_run_started?: PodEventConfig[];
+  on_run_finished?: PodEventConfig[];
+  enable_tools?: string[];
 }
 
 export interface RawPodToml {
@@ -52,6 +64,7 @@ export interface RawPodToml {
     fallback?: { tier?: string };
   };
   tools?: Array<{ name?: string; description?: string }>;
+  events?: PodEventsConfig;
 }
 
 export function fromToml(raw: RawPodToml, ownerPubkeyHex: string): Manifest {
@@ -94,6 +107,7 @@ export function fromToml(raw: RawPodToml, ownerPubkeyHex: string): Manifest {
       }
       return { name: t.name, description: t.description };
     }),
+    ...(raw.events ? { events: raw.events } : {}),
   };
 }
 

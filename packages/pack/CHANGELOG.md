@@ -1,5 +1,13 @@
 # @gemmapod/pack
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @gemmapod/core@0.3.1
+  - @gemmapod/shim@0.3.1
+
 ## 0.2.0
 
 ### Minor Changes

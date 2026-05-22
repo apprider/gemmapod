@@ -28,7 +28,7 @@ import {
 import WebSocket from "ws";
 import { RTCPeerConnection } from "node-datachannel/polyfill";
 import { createRequire } from "node:module";
-import { buildToolRuntime, type VerifiedPodManifest } from "./toolRuntime.js";
+import { buildToolRuntime, type PodEventsConfig, type VerifiedPodManifest } from "./toolRuntime.js";
 import { createMastra } from "./mastra/index.js";
 import { buildCompanionTools } from "./mastra/tools/index.js";
 import type { SupervisorAdapter } from "./supervisorAdapter.js";
@@ -688,7 +688,7 @@ export class PodRuntime {
       }, { stream: true });
 
       // Auto-emit manifest lifecycle events (on_run_started)
-      const manifestEvents = toolRuntime.manifest?.events;
+      const manifestEvents = toolRuntime.manifest?.events ?? podEventsFromRaw(this.config.manifest.raw);
       if (manifestEvents?.on_run_started) {
         for (const ev of manifestEvents.on_run_started) {
           await session.sendUiEvent({
@@ -725,7 +725,10 @@ export class PodRuntime {
       }, { stream: true });
 
       // ── Mastra-powered agent streaming ──
-      const systemPrompt = toolRuntime.manifest?.system_prompt ?? "You are a helpful assistant.";
+      const systemPrompt =
+        toolRuntime.manifest?.system_prompt ||
+        this.config.manifest.systemPrompt ||
+        "You are a helpful assistant.";
 
       // Create a sendUiEvent wrapper bound to this session for the agent's UI event tools
       const sendUiEventForAgent = async (event: DartcUiEvent) => {
@@ -1109,6 +1112,12 @@ function presentationItems(content: string): string[] {
         .map((line) => line.trim())
         .filter(Boolean);
   return candidates.slice(0, 4).map((item) => item.length > 140 ? `${item.slice(0, 137).trim()}...` : item);
+}
+
+function podEventsFromRaw(raw: Record<string, unknown> | undefined): PodEventsConfig | undefined {
+  const events = raw?.events;
+  if (!events || typeof events !== "object") return undefined;
+  return events as PodEventsConfig;
 }
 
 function publicKeyFromAgent(from: string, payload: unknown): string | null {

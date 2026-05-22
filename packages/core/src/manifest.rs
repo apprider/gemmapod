@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use thiserror::Error;
 
 use crate::keys::{SigningKey, VerifyingKey};
@@ -39,6 +40,10 @@ pub struct Manifest {
     /// Tools the pod is allowed to call.
     #[serde(default)]
     pub tools: Vec<ToolSpec>,
+    /// Optional host/runtime event hooks. These are signed with the rest of
+    /// the manifest so the origin can safely replay owner-authored UI events.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub events: Option<PodEventsConfig>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -75,6 +80,23 @@ pub struct FallbackSpec {
 pub struct ToolSpec {
     pub name: String,
     pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PodEventsConfig {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_run_started: Vec<PodEventConfig>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_run_finished: Vec<PodEventConfig>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub enable_tools: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PodEventConfig {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<Value>,
 }
 
 /// Wire-format: a CBOR-encoded `Manifest` payload alongside a detached

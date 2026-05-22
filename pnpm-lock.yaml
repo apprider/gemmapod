@@ -242,13 +242,13 @@ importers:
         specifier: ^0.9.0
         version: 0.9.1
       '@gemmapod/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@gemmapod/origin':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../origin
       '@gemmapod/shim':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../shim
       commander:
         specifier: ^12.1.0

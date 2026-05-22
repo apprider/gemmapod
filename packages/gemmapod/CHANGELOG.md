@@ -1,5 +1,11 @@
 # gemmapod
 
+## 0.3.1
+
+### Patch Changes
+
+- Bump internal dependencies to latest patch versions.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -5,6 +5,8 @@
 use gemmapod_core::testing::{
     generate_key, sign, sign_bytes, verify, verify_bytes, Manifest, TransportSpec,
 };
+use gemmapod_core::{PodEventConfig, PodEventsConfig};
+use serde_json::json;
 
 #[test]
 fn sign_verify_roundtrip() {
@@ -19,11 +21,49 @@ fn sign_verify_roundtrip() {
         owner_pubkey: pk.clone(),
         transport: TransportSpec::default(),
         tools: vec![],
+        events: None,
     };
     let bytes = sign(manifest.clone(), &sk).expect("sign");
     let recovered = verify(&bytes).expect("verify");
     assert_eq!(recovered.id, manifest.id);
     assert_eq!(recovered.owner_pubkey, pk);
+}
+
+#[test]
+fn sign_verify_events_roundtrip() {
+    let (pk, sk) = generate_key();
+    let manifest = Manifest {
+        v: 1,
+        id: "raj-card".into(),
+        name: "raj-card".into(),
+        persona: "test".into(),
+        system_prompt: "be visual".into(),
+        model: None,
+        owner_pubkey: pk,
+        transport: TransportSpec::default(),
+        tools: vec![],
+        events: Some(PodEventsConfig {
+            on_run_started: vec![PodEventConfig {
+                name: "presentation.show".into(),
+                value: Some(json!({
+                    "title": "GemmaPod is thinking",
+                    "items": ["Run Gemma", "Emit UI events"],
+                    "status": "working"
+                })),
+            }],
+            on_run_finished: vec![],
+            enable_tools: vec!["show_presentation".into(), "react_companion".into()],
+        }),
+    };
+    let bytes = sign(manifest, &sk).expect("sign");
+    let recovered = verify(&bytes).expect("verify");
+    let events = recovered.events.expect("events");
+    assert_eq!(events.on_run_started[0].name, "presentation.show");
+    assert_eq!(
+        events.on_run_started[0].value.as_ref().unwrap()["title"],
+        "GemmaPod is thinking"
+    );
+    assert_eq!(events.enable_tools, vec!["show_presentation", "react_companion"]);
 }
 
 #[test]
@@ -39,6 +79,7 @@ fn tampered_payload_rejected() {
         owner_pubkey: pk,
         transport: TransportSpec::default(),
         tools: vec![],
+        events: None,
     };
     let mut bytes = sign(manifest, &sk).expect("sign");
     let idx = bytes.len() * 6 / 10;
@@ -65,6 +106,7 @@ fn wrong_pubkey_rejected() {
         owner_pubkey: pk2,
         transport: TransportSpec::default(),
         tools: vec![],
+        events: None,
     };
     let bytes = sign(manifest, &sk1).expect("sign");
     assert!(verify(&bytes).is_err());

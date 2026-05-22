@@ -1,5 +1,12 @@
 # @gemmapod/cloud
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @gemmapod/core@0.3.1
+
 ## 0.1.1
 
 ### Patch Changes
