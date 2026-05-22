@@ -116,8 +116,12 @@ export class Supervisor {
     return this.server.port;
   }
 
-  async addPodFromDir(dir: string): Promise<string> {
+  async addPodFromDir(dir: string, overrides?: { model?: string }): Promise<string> {
     const config = await loadPodConfigFromDir(dir);
+    if (overrides?.model) {
+      config.model = overrides.model;
+      config.manifest.model = overrides.model;
+    }
     await this.registry.add(config);
     return config.podId;
   }

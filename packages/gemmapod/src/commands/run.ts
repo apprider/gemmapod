@@ -1,12 +1,14 @@
 import path from "node:path";
 import { findLiveSupervisor } from "../lib/discovery.js";
 import { SupervisorClient } from "../lib/supervisorClient.js";
+import { resolveModel } from "../lib/modelSelect.js";
 import { intro, log, outro } from "@clack/prompts";
 
 export interface RunOptions {
   podPathOrToml: string;
   port?: number;
   once?: boolean;
+  model?: string;
 }
 
 function envPort(): number | undefined {
@@ -19,11 +21,13 @@ function envPort(): number | undefined {
 export async function runCommand(opts: RunOptions): Promise<void> {
   intro("gemmapod run");
   const podDir = resolvePodDir(opts.podPathOrToml);
+  const model = await resolveModel(podDir, opts.model);
   const existing = await findLiveSupervisor();
   if (existing) {
     const client = new SupervisorClient(existing);
-    const { podId } = await client.addPod(podDir);
-    log.success(`pod ${podId} added — dashboard: http://localhost:${existing.port}`);
+    const { podId } = await client.addPod(podDir, { model });
+    log.success(`pod ${podId} added — model: ${model}`);
+    log.info(`dashboard: http://localhost:${existing.port}`);
     outro(`added to existing supervisor (pid ${existing.pid})`);
     if (opts.once) {
       await assertSignalConnected(client, podId, 10_000);
@@ -34,8 +38,9 @@ export async function runCommand(opts: RunOptions): Promise<void> {
   const effectivePort = opts.port ?? envPort();
   const supervisor = new Supervisor({ port: effectivePort });
   await supervisor.start();
-  await supervisor.addPodFromDir(podDir);
-  log.success(`pod started — dashboard: http://localhost:${supervisor.port()}`);
+  await supervisor.addPodFromDir(podDir, { model });
+  log.success(`pod started — model: ${model}`);
+  log.info(`dashboard: http://localhost:${supervisor.port()}`);
   if (opts.once) {
     await assertSignalConnectedDirect(supervisor, podDir, 10_000);
     log.success("signal connected — exiting (--once)");

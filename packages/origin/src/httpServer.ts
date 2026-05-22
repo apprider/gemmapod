@@ -132,12 +132,16 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
   );
 
   app.post("/api/v1/pods", async (c) => {
-    const body = await c.req.json<{ dir?: string }>();
+    const body = await c.req.json<{ dir?: string; model?: string }>();
     if (!body.dir) return c.json({ error: "dir required" }, 400);
     const config = await loadPodConfigFromDir(body.dir);
+    if (body.model) {
+      config.model = body.model;
+      config.manifest.model = body.model;
+    }
     try {
       await cfg.registry.add(config);
-      return c.json({ ok: true, podId: config.podId }, 201);
+      return c.json({ ok: true, podId: config.podId, model: config.model }, 201);
     } catch (e) {
       return c.json({ error: (e as Error).message }, 409);
     }

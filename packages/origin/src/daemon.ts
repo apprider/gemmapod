@@ -63,15 +63,10 @@ async function bootstrapInteractive(): Promise<void> {
       console.warn("[origin] no models found in Ollama. Please run 'ollama pull gemma4:e4b' first.");
       process.exit(1);
     }
-    // Sanity-only: we no longer pass a model into startDaemon. Pod-level
-    // model selection comes from each pod.toml registered via Supervisor.
-    const modelPrompt = new (enquirer as any).Select({
-      name: "model",
-      message: "Confirm Ollama models available (informational):",
-      choices: models,
-    });
-    const selectedModel = (await modelPrompt.run()) as string;
-    console.log(`[origin] models OK (selected ${selectedModel} for display)`);
+    // Model selection happens per-pod from pod.toml (or `gemmapod run
+    // --model <name>` for runtime override). Origin itself doesn't pick
+    // a model — it just verifies Ollama is reachable.
+    console.log(`[origin] Ollama OK — ${models.length} model(s) available: ${models.slice(0, 4).join(", ")}${models.length > 4 ? ", …" : ""}`);
 
     let podDir = process.env.POD_DIR ?? "";
     if (!podDir) {

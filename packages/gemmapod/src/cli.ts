@@ -36,8 +36,9 @@ program
   )
   .option("--port <n>", "supervisor port to use when starting a new one", (v) => parseInt(v, 10))
   .option("--once", "fail fast if signaling doesn't connect within 10s (CI mode)")
-  .action((arg: string, opts: { port?: number; once?: boolean }) =>
-    runCommand({ podPathOrToml: arg, port: opts.port, once: opts.once }).catch(fail),
+  .option("--model <name>", "Ollama model override (skips the interactive picker)")
+  .action((arg: string, opts: { port?: number; once?: boolean; model?: string }) =>
+    runCommand({ podPathOrToml: arg, port: opts.port, once: opts.once, model: opts.model }).catch(fail),
   );
 
 program

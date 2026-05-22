@@ -35,17 +35,17 @@ export class SupervisorClient {
     return data.pods;
   }
 
-  async addPod(dir: string): Promise<{ podId: string }> {
+  async addPod(dir: string, opts: { model?: string } = {}): Promise<{ podId: string; model?: string }> {
     const r = await fetch(this.url("/api/v1/pods"), {
       method: "POST",
       headers: this.headers(),
-      body: JSON.stringify({ dir }),
+      body: JSON.stringify({ dir, ...(opts.model ? { model: opts.model } : {}) }),
     });
     if (!r.ok) {
       const err = (await r.json().catch(() => ({}))) as { error?: string };
       throw new Error(err.error ?? `add pod failed: ${r.status}`);
     }
-    return r.json() as Promise<{ podId: string }>;
+    return r.json() as Promise<{ podId: string; model?: string }>;
   }
 
   async stopPod(podId: string): Promise<void> {
