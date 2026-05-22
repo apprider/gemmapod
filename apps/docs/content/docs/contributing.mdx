@@ -26,6 +26,85 @@ You need:
   rebuilding `@gemmapod/core`. Otherwise the committed
   `packages/core/pkg{,-node}/` artefacts work.
 
+## Testing the CLI locally before publishing
+
+The `dev:gemmapod` script runs `pnpm --filter gemmapod dev`, which puts
+your shell's cwd inside `packages/gemmapod/`. Relative paths like
+`examples/raj-card/pod.toml` resolve from there, not from the workspace
+root — so you'll see `ENOENT: ... /packages/gemmapod/examples/raj-card/pod.toml`.
+Pass an absolute path, or use one of the methods below.
+
+Pick a method based on what you're testing:
+
+### Method 1 — Build once, run from any cwd
+
+Best for fast iteration on the CLI itself. Relative paths work because
+you control cwd directly.
+
+```sh
+pnpm -C packages/gemmapod build
+pnpm -C packages/origin build      # if you touched origin
+
+# Then from any directory:
+node packages/gemmapod/dist/cli.js run examples/raj-card/pod.toml
+node packages/gemmapod/dist/cli.js doctor
+node packages/gemmapod/dist/cli.js kill
+```
+
+### Method 2 — `pnpm link --global`
+
+Closest to what an npm user gets, while still resolving
+`@gemmapod/origin`, `@gemmapod/core`, `@gemmapod/shim` to your local
+workspace sources. Best for end-to-end testing of uncommitted origin
+changes.
+
+```sh
+pnpm -C packages/origin build
+pnpm -C packages/gemmapod build
+pnpm -C packages/gemmapod link --global
+
+# From anywhere:
+gemmapod run /path/to/pod.toml
+gemmapod doctor
+
+# Cleanup:
+pnpm -C packages/gemmapod unlink --global
+```
+
+### Method 3 — `npm pack` + `npx`
+
+Full publish simulation. Catches missing files in `package.json#files`,
+broken bin shebangs, and wrong dependency declarations. Workspace deps
+resolve to the **npm-published** versions of `@gemmapod/*`, so this is
+"would a fresh user see the same behavior?" — not a way to test
+uncommitted changes in sibling packages.
+
+```sh
+pnpm build
+cd packages/gemmapod
+npm pack                                # → gemmapod-X.Y.Z.tgz
+
+mkdir -p /tmp/gemmapod-smoke && cd /tmp/gemmapod-smoke
+npx /abs/path/to/gemmapod-X.Y.Z.tgz run /abs/path/to/pod.toml
+```
+
+### Suggested smoke checklist before tagging a release
+
+```sh
+# Terminal A: start supervisor on the default port
+node packages/gemmapod/dist/cli.js start --port 57447
+# → confirm dashboard loads at http://localhost:57447
+
+# Terminal B:
+node packages/gemmapod/dist/cli.js doctor          # all green
+node packages/gemmapod/dist/cli.js run /abs/path/to/raj-card/pod.toml
+#   → open dashboard, click "Quit GemmaPod" → farewell screen appears
+#   → restart, then test Ctrl+C twice (graceful drain → force quit)
+node packages/gemmapod/dist/cli.js kill            # clean shutdown
+ls ~/.gemmapod/                                    # discovery file gone
+lsof -iTCP:57447 -sTCP:LISTEN                      # nothing listening
+```
+
 ## Branch + PR flow
 
 1. **Open an issue** for non-trivial changes so we agree on direction.
