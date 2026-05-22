@@ -35,10 +35,11 @@ test("single trigger completes gracefully and prints goodbye", async () => {
 
 test("draining respects timeout", async () => {
   let resolved = false;
+  let forceCalled = false;
   const ctrl = createShutdownController({
     drainTimeoutMs: 50,
     onGraceful: async () => { await new Promise(r => setTimeout(r, 500)); resolved = true; },
-    onForce: () => {},
+    onForce: () => { forceCalled = true; },
     log: () => {},
   });
   const start = Date.now();
@@ -46,4 +47,5 @@ test("draining respects timeout", async () => {
   const elapsed = Date.now() - start;
   assert.ok(elapsed < 200, `elapsed=${elapsed}`);
   assert.equal(resolved, false);
+  assert.equal(forceCalled, true);
 });
