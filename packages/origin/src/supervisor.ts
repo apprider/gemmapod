@@ -21,6 +21,10 @@ export interface SupervisorConfig {
   uiDir?: string;
   headless?: boolean;
   discoveryPath?: string;
+  /** Explicit port (no fallback). If unset, default 57447..57456 range. */
+  port?: number;
+  /** Override port candidate list. Wins over `port`. Mostly used by tests. */
+  portCandidates?: number[];
 }
 
 export class Supervisor {
@@ -38,6 +42,8 @@ export class Supervisor {
       headless: cfg.headless ?? false,
       uiDir: cfg.uiDir,
       discoveryPath: cfg.discoveryPath ?? DEFAULT_DISCOVERY_PATH,
+      port: cfg.port,
+      portCandidates: cfg.portCandidates,
     };
     this.discoveryPath = this.cfg.discoveryPath!;
     const adapter: SupervisorAdapter = {
@@ -52,6 +58,9 @@ export class Supervisor {
     // Generate token first so we only boot the HTTP server once.
     const token = randomBytes(32).toString("hex");
     const startedAt = Date.now();
+    const portCandidates =
+      this.cfg.portCandidates ??
+      (this.cfg.port !== undefined ? [this.cfg.port] : undefined);
     this.server = await startHttpServer({
       token,
       version: ORIGIN_VERSION,
@@ -63,6 +72,7 @@ export class Supervisor {
       ollamaUrl: this.cfg.ollamaUrl,
       uiDir: this.cfg.uiDir,
       headless: this.cfg.headless,
+      portCandidates,
     });
     acquireDiscovery({
       path: this.discoveryPath,

@@ -14,6 +14,42 @@ import type { ConversationStore } from "./conversationStore.js";
 import type { EventFilter } from "./events.js";
 import type { PodRuntimeConfig } from "./podRuntime.js";
 
+export const DEFAULT_SUPERVISOR_PORT = 57447;
+export const DEFAULT_PORT_FALLBACK_COUNT = 10;
+
+export function defaultPortCandidates(): number[] {
+  return Array.from({ length: DEFAULT_PORT_FALLBACK_COUNT }, (_, i) => DEFAULT_SUPERVISOR_PORT + i);
+}
+
+export async function tryBindPorts(
+  candidates: number[],
+  hostname = "127.0.0.1",
+): Promise<{ server: ReturnType<typeof import("node:net").createServer>; port: number; close(): Promise<void> }> {
+  const { createServer } = await import("node:net");
+  for (const port of candidates) {
+    const srv = createServer();
+    const ok = await new Promise<boolean>((resolve) => {
+      const onErr = (e: NodeJS.ErrnoException): void => {
+        if (e.code === "EADDRINUSE" || e.code === "EACCES") resolve(false);
+        else { srv.close(); throw e; }
+      };
+      srv.once("error", onErr);
+      srv.listen(port, hostname, () => {
+        srv.removeListener("error", onErr);
+        resolve(true);
+      });
+    });
+    if (ok) {
+      return {
+        server: srv,
+        port,
+        close: () => new Promise((res) => srv.close(() => res())),
+      };
+    }
+  }
+  throw new Error(`no free port in range ${candidates[0]}..${candidates[candidates.length - 1]}`);
+}
+
 export interface HttpServerConfig {
   token: string;
   version: string;
@@ -25,6 +61,8 @@ export interface HttpServerConfig {
   ollamaUrl: string;
   uiDir?: string;
   headless?: boolean;
+  /** Ordered list of ports to try. Defaults to 57447..57456. */
+  portCandidates?: number[];
 }
 
 export interface RunningServer {
@@ -178,14 +216,20 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
     app.get("/*", serveStatic({ root: staticRel }));
   }
 
-  return new Promise<RunningServer>((resolve) => {
-    const server = serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => {
+  const candidates = cfg.portCandidates ?? defaultPortCandidates();
+  const probe = await tryBindPorts(candidates);
+  const chosenPort = probe.port;
+  await probe.close();
+
+  return new Promise<RunningServer>((resolve, reject) => {
+    const server = serve({ fetch: app.fetch, hostname: "127.0.0.1", port: chosenPort }, (info) => {
       const port = (info as { port: number }).port;
       resolve({
         port,
         close: () => new Promise<void>((res) => server.close(() => res())),
       });
     });
+    server.on("error", reject);
   });
 }
 
