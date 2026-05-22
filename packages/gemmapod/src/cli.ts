@@ -7,6 +7,7 @@ import { listCommand } from "./commands/list.js";
 import { stopCommand } from "./commands/stop.js";
 import { logsCommand } from "./commands/logs.js";
 import { startCommand } from "./commands/start.js";
+import { doctorCommand } from "./commands/doctor.js";
 
 function fail(e: Error): never {
   console.error("gemmapod:", e.message);
@@ -16,7 +17,11 @@ function fail(e: Error): never {
 const program = new Command();
 program
   .name("gemmapod")
-  .description("Create, build, run, and manage signed GemmaPod AI agent capsules.");
+  .description(
+    "Create, build, run, and manage signed GemmaPod AI agent capsules. " +
+    "Start the supervisor with `start`, attach pods with `run`, " +
+    "stop everything with `stop` (no args) or `kill`.",
+  );
 
 program
   .command("create")
@@ -26,8 +31,14 @@ program
 
 program
   .command("run <dir-or-toml>")
-  .description("Start a pod — attaches to a running supervisor or spawns one in the foreground.")
-  .action((arg: string) => runCommand({ podPathOrToml: arg }).catch(fail));
+  .description(
+    "Add a pod to the running supervisor (starts one in the foreground if none is running).",
+  )
+  .option("--port <n>", "supervisor port to use when starting a new one", (v) => parseInt(v, 10))
+  .option("--once", "fail fast if signaling doesn't connect within 10s (CI mode)")
+  .action((arg: string, opts: { port?: number; once?: boolean }) =>
+    runCommand({ podPathOrToml: arg, port: opts.port, once: opts.once }).catch(fail),
+  );
 
 program
   .command("rebuild <dir-or-toml>")
@@ -43,8 +54,15 @@ program
 
 program
   .command("stop [pod]")
-  .description("Stop a pod, or (with no arg) shut down the supervisor.")
+  .description(
+    "Stop one pod by id, or — with no args — shut down the whole supervisor.",
+  )
   .action((pod?: string) => stopCommand(pod));
+
+program
+  .command("kill")
+  .description("Shut down the running supervisor (alias for `stop` with no args).")
+  .action(() => stopCommand());
 
 program
   .command("logs <pod>")
@@ -60,9 +78,15 @@ program
   .option("--resume", "Resume pods from ~/.gemmapod/state.json")
   .option("--headless", "Do not serve a dashboard UI")
   .option("--ui-dir <path>", "Serve a custom dashboard from this directory")
+  .option("--port <n>", "Supervisor port (default tries 57447..57456)", (v) => parseInt(v, 10))
   .description("Start the supervisor (with no pods).")
-  .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; uiDir?: string }) =>
+  .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; uiDir?: string; port?: number }) =>
     startCommand(opts),
   );
+
+program
+  .command("doctor")
+  .description("Probe supervisor, Ollama, and signaling broker; print a status table.")
+  .action(() => doctorCommand().catch(fail));
 
 program.parseAsync();

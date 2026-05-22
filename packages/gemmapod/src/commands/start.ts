@@ -6,6 +6,14 @@ export interface StartOptions {
   resume?: boolean;
   headless?: boolean;
   uiDir?: string;
+  port?: number;
+}
+
+function envPort(): number | undefined {
+  const raw = process.env.GEMMAPOD_PORT;
+  if (!raw) return undefined;
+  const n = parseInt(raw, 10);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 export async function startCommand(opts: StartOptions): Promise<void> {
@@ -15,16 +23,18 @@ export async function startCommand(opts: StartOptions): Promise<void> {
     return;
   }
   const { Supervisor } = await import("@gemmapod/origin/supervisor");
+  const effectivePort = opts.port ?? envPort();
   if (opts.detach) {
-    const child = spawn(process.execPath, [process.argv[1]!, "start", ...(opts.resume ? ["--resume"] : [])], {
-      detached: true,
-      stdio: "ignore",
-    });
+    const args = [process.argv[1]!, "start"];
+    if (opts.resume) args.push("--resume");
+    if (opts.headless) args.push("--headless");
+    if (effectivePort) args.push("--port", String(effectivePort));
+    const child = spawn(process.execPath, args, { detached: true, stdio: "ignore" });
     child.unref();
     console.log(`supervisor starting (detached, pid ${child.pid}). Use 'gemmapod list' to check.`);
     return;
   }
-  const supervisor = new Supervisor({ headless: opts.headless, uiDir: opts.uiDir });
+  const supervisor = new Supervisor({ headless: opts.headless, uiDir: opts.uiDir, port: effectivePort });
   await supervisor.start();
   if (opts.resume) {
     const resumed = await supervisor.resumeFromStateFile();
