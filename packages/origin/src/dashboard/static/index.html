@@ -145,6 +145,55 @@
     .status-badge.idle { background: rgba(136, 136, 136, 0.1); color: var(--text-muted); }
     .status-badge.error { background: var(--error-bg); color: var(--error); }
 
+    .quit-btn {
+      background: transparent;
+      border: 1px solid var(--border-light);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .quit-btn:hover { background: var(--error-bg); color: var(--error); border-color: var(--error); }
+
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 320px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .modal-body { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-btn {
+      background: transparent; border: 1px solid var(--border-light);
+      color: var(--text); padding: 6px 12px; border-radius: var(--radius-sm);
+      font-size: 12px; cursor: pointer; font-family: inherit;
+    }
+    .modal-btn.danger { background: var(--error); border-color: var(--error); color: white; }
+    .modal-btn:hover { background: var(--surface-hover); }
+    .modal-btn.danger:hover { background: #dc2626; }
+
+    .farewell {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg); color: var(--text-muted);
+      font-size: 14px; flex-direction: column; gap: 8px;
+    }
+    .farewell strong { color: var(--text); font-size: 16px; }
+
     .content {
       flex: 1;
       overflow-y: auto;
@@ -512,6 +561,7 @@
         <span id="topbarPod">-</span>
         <span id="topbarModel" style="color:var(--text-dim);">-</span>
         <span id="statusBadge" class="status-badge idle">Idle</span>
+        <button class="quit-btn" id="quitBtn" onclick="openQuitModal()">Quit GemmaPod</button>
       </div>
     </div>
 
@@ -1174,6 +1224,42 @@
     }
 
     document.addEventListener('DOMContentLoaded', init);
+
+    function openQuitModal() {
+      document.getElementById('quitModal').classList.add('active');
+    }
+    function closeQuitModal() {
+      document.getElementById('quitModal').classList.remove('active');
+    }
+    async function confirmQuit() {
+      const btn = document.getElementById('quitConfirmBtn');
+      btn.disabled = true;
+      btn.textContent = 'Quitting…';
+      try {
+        await fetch('/api/v1/supervisor/shutdown', {
+          method: 'POST',
+          headers: apiHeaders,
+        });
+      } catch (e) {
+        // Server shuts down mid-response — expected.
+      }
+      document.body.innerHTML = `
+        <div class="farewell">
+          <strong>GemmaPod stopped.</strong>
+          <span>Safe to close this tab.</span>
+        </div>`;
+    }
   </script>
+
+  <div class="modal-overlay" id="quitModal">
+    <div class="modal">
+      <div class="modal-title">Shut down GemmaPod?</div>
+      <div class="modal-body">This stops the supervisor and all running pods. The dashboard will close.</div>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeQuitModal()">Cancel</button>
+        <button class="modal-btn danger" onclick="confirmQuit()" id="quitConfirmBtn">Quit GemmaPod</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
