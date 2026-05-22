@@ -247,7 +247,7 @@ export interface PodAgentCard extends Omit<A2AAgentCard, "extensions"> {
 }
 
 // Minimal manifest shape needed to build an agent card (compatible with both
-// Manifest from @gemmapod/pack and VerifiedPodManifest from @gemmapod/origin)
+// Manifest from @gemmapod/toolkit and VerifiedPodManifest from @gemmapod/host)
 export interface ManifestInput {
   id?: string;
   name: string;

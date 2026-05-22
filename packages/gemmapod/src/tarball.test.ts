@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "../../..");
-const ORIGIN_PKG = join(REPO_ROOT, "packages/origin");
+const ORIGIN_PKG = join(REPO_ROOT, "packages/host");
 
-test("packed @gemmapod/origin tarball ships dashboard/static files", { timeout: 120000 }, () => {
+test("packed @gemmapod/host tarball ships dashboard/static files", { timeout: 120000 }, () => {
   const cwd = mkdtempSync(join(tmpdir(), "gemmapod-tarball-"));
   const packDir = mkdtempSync(join(tmpdir(), "origin-pack-"));
   try {
@@ -25,7 +25,7 @@ test("packed @gemmapod/origin tarball ships dashboard/static files", { timeout: 
     execSync("npm init -y", { cwd, stdio: "ignore" });
     execSync(`npm install ${join(packDir, tgz!)}`, { cwd, stdio: "inherit" });
 
-    const indexHtml = join(cwd, "node_modules/@gemmapod/origin/dist/dashboard/static/index.html");
+    const indexHtml = join(cwd, "node_modules/@gemmapod/host/dist/dashboard/static/index.html");
     assert.ok(existsSync(indexHtml),
       `dashboard static missing from installed tarball at ${indexHtml}`);
   } finally {

@@ -9,7 +9,7 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
-    "@gemmapod/cloud": "workspace:*"
+    "@gemmapod/signal": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

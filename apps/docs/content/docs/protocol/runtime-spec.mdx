@@ -36,7 +36,7 @@ signed pod manifest + WASM core
 
 The browser runtime ships as **two IIFEs built from one source tree**
 (`packages/shim`) and is republished as the npm package
-**`@gemmapod/browser`**. Both files expose the same `window.GemmaPod` global;
+**`@gemmapod/embed`**. Both files expose the same `window.GemmaPod` global;
 they differ in what they bundle.
 
 | File | Bundles | `window.GemmaPod` surface |
@@ -52,8 +52,8 @@ Rules:
   shells) should prefer the **runtime-only** IIFE. `mount()` in that build is
   a no-op for chat (and warns); use `mountPod(..., { ui: "none" })` or
   `create()` plus `runtime.events` / `runtime.chat`.
-- npm consumers reference `@gemmapod/browser` (full) or
-  `@gemmapod/browser/runtime` (runtime-only).
+- npm consumers reference `@gemmapod/embed` (full) or
+  `@gemmapod/embed/runtime` (runtime-only).
 
 ## 3. Runtime Object
 
@@ -512,12 +512,12 @@ Shipped:
 
 ```txt
 @gemmapod/shim     # browser runtime + Preact widget; builds the two IIFEs
-@gemmapod/browser  # npm wrapper that republishes both IIFEs + .d.ts
+@gemmapod/embed  # npm wrapper that republishes both IIFEs + .d.ts
 @gemmapod/dartc    # signed envelope, UI event, A2A discovery types + helpers
 @gemmapod/core     # Rust → WASM. Manifest CBOR + Ed25519. Built for web and node.
-@gemmapod/pack     # pod packaging CLI (init / keygen / doctor / build)
-@gemmapod/origin   # owner daemon (DARTC over WebRTC, Ollama proxy, SQLite memory)
-@gemmapod/cloud    # Hono signaling broker + pod registry (Firebase App Hosting)
+@gemmapod/toolkit     # pod packaging CLI (init / keygen / doctor / build)
+@gemmapod/host   # owner daemon (DARTC over WebRTC, Ollama proxy, SQLite memory)
+@gemmapod/signal    # Hono signaling broker + pod registry (Firebase App Hosting)
 ```
 
 Planned:
@@ -531,7 +531,7 @@ The current `@gemmapod/shim` is the source of truth and contains both the
 runtime spine and the default browser widget. The eventual
 `@gemmapod/runtime` split will extract everything in `runtime/`, `transports/`,
 `agUiMap`, `status`, and `host/` into an environment-neutral package, leaving
-`@gemmapod/shim` (or its successor `@gemmapod/browser-widget`) as the
+`@gemmapod/shim` (or its successor `@gemmapod/embed-widget`) as the
 Preact-bearing browser adapter.
 
 ## 16. Minimal Browser Example
@@ -640,4 +640,4 @@ Phase 5 — origin persistence (mostly shipped):
 Phase 6 — runtime/browser split (planned):
 
 - carve `@gemmapod/runtime` out of `@gemmapod/shim`
-- `@gemmapod/browser` becomes Preact-only adapter over `@gemmapod/runtime`
+- `@gemmapod/embed` becomes Preact-only adapter over `@gemmapod/runtime`

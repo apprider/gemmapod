@@ -529,7 +529,7 @@ Shipped:
 3. Browser shim signs `dartc.hello`, `gemmapod.chat.request`, and visible
    UI events; verifies origin frames; routes `STATE_*` / `MESSAGES_SNAPSHOT`
    into the runtime state store and chat history.
-4. Origin daemon (`@gemmapod/origin`) speaks DARTC v0.2 only on the data
+4. Origin daemon (`@gemmapod/host`) speaks DARTC v0.2 only on the data
    channel: verifies the visitor's signed `dartc.hello` + signed manifest,
    advertises an A2A-shaped Agent Card on `a2a.discovery`, streams signed
    `gemmapod.chat.delta` / `done`, and emits signed `gemmapod.ui.event`

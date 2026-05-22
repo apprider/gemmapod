@@ -26,16 +26,16 @@ For a headless React embed you want the **runtime-only** build.
 ## Set up
 
 ```sh
-npm i @gemmapod/browser
+npm i @gemmapod/embed
 ```
 
 Then in `index.html` of your Vite/Next.js app:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-runtime.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-runtime.iife.js"></script>
 ```
 
-(Or `import "@gemmapod/browser/runtime"` from a bundler — the IIFE
+(Or `import "@gemmapod/embed/runtime"` from a bundler — the IIFE
 side-effects `window.GemmaPod` either way.)
 
 ## A minimal React component

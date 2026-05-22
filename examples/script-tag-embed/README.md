@@ -15,7 +15,7 @@ npx serve .                # or any static-file server
 
 ## What it shows
 
-- Loading `@gemmapod/browser` via jsDelivr (CDN-friendly, cacheable, easy
+- Loading `@gemmapod/embed` via jsDelivr (CDN-friendly, cacheable, easy
   to pin via Subresource Integrity).
 - Calling **`GemmaPod.mountPod(el, config)`** — the recommended one-line
   embed.
@@ -27,9 +27,9 @@ npx serve .                # or any static-file server
 1. **Pin the version**: replace `@0.1.0` in the script URL with whatever
    tag you tested against. Don't `@latest` in production.
 2. **Add Subresource Integrity** — see the build instructions in
-   [`packages/browser/README.md`](../../packages/browser/README.md#subresource-integrity-production).
+   [`packages/embed/README.md`](../../packages/embed/README.md#subresource-integrity-production).
 3. **Point `signalUrl` + `podId`** at your own origin (either the public
-   `signal.gemmapod.com` or a self-hosted `@gemmapod/cloud`).
+   `signal.gemmapod.com` or a self-hosted `@gemmapod/signal`).
 4. **Set a strict `Content-Security-Policy`** on the embedding page. The
    shim needs `'wasm-unsafe-eval'` for the WASM core and `'unsafe-inline'`
    for its inlined boot snippet; everything else can be locked down.

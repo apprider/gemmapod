@@ -1,4 +1,4 @@
-import { readDiscovery, isReachable, releaseDiscovery, type DiscoveryRecord } from "@gemmapod/origin/discovery";
+import { readDiscovery, isReachable, releaseDiscovery, type DiscoveryRecord } from "@gemmapod/host/discovery";
 
 export async function findLiveSupervisor(): Promise<DiscoveryRecord | null> {
   const rec = readDiscovery();

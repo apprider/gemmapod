@@ -36,7 +36,7 @@ opens your pod, it:
 ```sh
 SIGNAL_URL=wss://cloud.gemmapod.com/signal \
 POD_ID=hello-pod \
-npx @gemmapod/origin
+npx @gemmapod/host
 ```
 
 What you'll see:
@@ -87,7 +87,7 @@ The daemon is a long-lived foreground process. Reasonable supervisors:
 
 - **macOS — launchd**: a plist with `KeepAlive=true`.
 - **Linux — systemd**: a unit file with `Restart=always`.
-- **Anywhere — pm2**: `pm2 start npx --name gemmapod-origin -- @gemmapod/origin`.
+- **Anywhere — pm2**: `pm2 start npx --name gemmapod-origin -- @gemmapod/host`.
 
 ## Conversation memory
 
@@ -114,6 +114,6 @@ sqlite3 ~/.gemmapod/origin.sqlite "DELETE FROM conversations WHERE pod_id = 'hel
 
 ## See also
 
-- [Origin README](https://github.com/apprider/gemmapod/blob/main/packages/origin/README.md)
+- [Origin README](https://github.com/apprider/gemmapod/blob/main/packages/host/README.md)
 - [Add a tool](/docs/guides/add-a-tool)
 - [Conversation memory](/docs/guides/conversation-memory)

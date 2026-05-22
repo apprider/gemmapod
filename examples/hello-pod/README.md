@@ -6,9 +6,9 @@ self-contained `.html` blob you can email.
 ## Build it
 
 ```sh
-# from the repo root (you need @gemmapod/pack + @gemmapod/shim built)
-pnpm --filter @gemmapod/pack exec gemmapod keygen --out examples/hello-pod/owner.key
-pnpm --filter @gemmapod/pack exec gemmapod build \
+# from the repo root (you need @gemmapod/toolkit + @gemmapod/shim built)
+pnpm --filter @gemmapod/toolkit exec gemmapod keygen --out examples/hello-pod/owner.key
+pnpm --filter @gemmapod/toolkit exec gemmapod build \
   examples/hello-pod/pod.toml \
   --key examples/hello-pod/owner.key \
   --out examples/hello-pod/hello-pod.html

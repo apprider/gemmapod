@@ -16,7 +16,7 @@ pnpm install
 pnpm build:core                # rebuilds @gemmapod/core (Rust → WASM)
 pnpm -r --filter "./packages/*" build
 pnpm --filter @gemmapod/dartc test
-pnpm --filter @gemmapod/cloud test
+pnpm --filter @gemmapod/signal test
 ```
 
 You need:
@@ -43,7 +43,7 @@ you control cwd directly.
 
 ```sh
 pnpm -C packages/gemmapod build
-pnpm -C packages/origin build      # if you touched origin
+pnpm -C packages/host build      # if you touched origin
 
 # Then from any directory:
 node packages/gemmapod/dist/cli.js run examples/raj-card/pod.toml
@@ -54,12 +54,12 @@ node packages/gemmapod/dist/cli.js kill
 ### Method 2 — `pnpm link --global`
 
 Closest to what an npm user gets, while still resolving
-`@gemmapod/origin`, `@gemmapod/core`, `@gemmapod/shim` to your local
+`@gemmapod/host`, `@gemmapod/core`, `@gemmapod/shim` to your local
 workspace sources. Best for end-to-end testing of uncommitted origin
 changes.
 
 ```sh
-pnpm -C packages/origin build
+pnpm -C packages/host build
 pnpm -C packages/gemmapod build
 pnpm -C packages/gemmapod link --global
 
@@ -113,7 +113,7 @@ lsof -iTCP:57447 -sTCP:LISTEN                      # nothing listening
    published package.
 4. **Open the PR**. CI runs build + dartc + cloud tests + `npm pack
    --dry-run` + an end-to-end CLI smoke. If you touched
-   `packages/origin/**`, the native build matrix also runs on macOS /
+   `packages/host/**`, the native build matrix also runs on macOS /
    Linux / Windows.
 
 ## Versioning policy

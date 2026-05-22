@@ -30,7 +30,7 @@ Emits `CUSTOM` with any name and JSON-serializable payload. This is the escape h
 If your host has such an avatar, register the companion tools explicitly:
 
 ```ts
-import { getMastraInstance, buildCompanionTools } from "@gemmapod/origin";
+import { getMastraInstance, buildCompanionTools } from "@gemmapod/host";
 
 const mastra = getMastraInstance({
   ollamaUrl: "http://localhost:11434",
@@ -114,7 +114,7 @@ This means:
 The origin daemon (`daemon.ts`) continues to register `buildCompanionTools` by default, so existing deployments with 3D companions work without changes:
 
 ```ts
-// packages/origin/src/daemon.ts
+// packages/host/src/daemon.ts
 const mastra = getMastraInstance({
   // ...
   uiTools: buildCompanionTools(sendUiEventForAgent),

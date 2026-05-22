@@ -45,7 +45,7 @@ Two base64-inlined globals:
   window.__GEMMAPOD_MANIFEST_B64 = "…";   /* base64(SignedManifest CBOR) */
   window.__GEMMAPOD_WASM_B64     = "…";   /* base64(gemmapod_core_bg.wasm) */
 </script>
-<script>/* @gemmapod/browser IIFE inlined here */</script>
+<script>/* @gemmapod/embed IIFE inlined here */</script>
 <script>GemmaPod.boot(document.getElementById("pod"));</script>
 ```
 
@@ -82,9 +82,9 @@ GemmaPodCore::testing::verify_bytes(payload, signature, &public_hex) -> Result<(
 Three places verify the **same** bytes via the **same** code:
 
 1. **Browser shim** — before mounting any UI.
-2. **`@gemmapod/pack`** — before writing the `.html` artefact
+2. **`@gemmapod/toolkit`** — before writing the `.html` artefact
    (round-trip check).
-3. **`@gemmapod/cloud`** — before storing a blob uploaded via `POST /pods`.
+3. **`@gemmapod/signal`** — before storing a blob uploaded via `POST /pods`.
 
 Adding a fourth verifier means using the same WASM artefact, not
 re-implementing the parser.

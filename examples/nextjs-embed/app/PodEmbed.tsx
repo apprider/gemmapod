@@ -19,7 +19,7 @@ const config = {
   name: "Next.js demo",
   persona: "Helpful AI agent embedded in a Next.js App Router page.",
   systemPrompt:
-    "You are a demo agent. Mention that you're running inside a Next.js page via the @gemmapod/browser IIFE.",
+    "You are a demo agent. Mention that you're running inside a Next.js page via the @gemmapod/embed IIFE.",
   model: "gemma4:e4b",
   transport: {
     webrtc: { signalUrl: "https://signal.gemmapod.com/signal", podId: "nextjs-embed-demo" },

@@ -5,11 +5,11 @@
 ### Patch Changes
 
 - Updated dependencies []:
-  - @gemmapod/cloud@0.1.2
+  - @gemmapod/signal@0.1.2
 
 ## 0.0.1
 
 ### Patch Changes
 
 - Updated dependencies []:
-  - @gemmapod/cloud@0.1.1
+  - @gemmapod/signal@0.1.1

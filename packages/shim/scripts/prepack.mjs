@@ -9,7 +9,7 @@
 //    emitted declarations would describe ~30 internal modules rather than
 //    the actual public surface (the global).
 //
-// The d.ts contracts here match @gemmapod/browser's `prepack.mjs` so both
+// The d.ts contracts here match @gemmapod/embed's `prepack.mjs` so both
 // distribution channels surface the exact same TypeScript API.
 
 import { readFileSync, mkdirSync, writeFileSync, statSync } from "node:fs";

@@ -7,7 +7,7 @@
 // restart. For a single-box production self-host, swap to SqliteRegistry
 // — see commented block below.
 
-import { createSignalServer, MemoryRegistry /*, SqliteRegistry */ } from "@gemmapod/cloud";
+import { createSignalServer, MemoryRegistry /*, SqliteRegistry */ } from "@gemmapod/signal";
 
 const PORT = Number(process.env.PORT ?? 8080);
 

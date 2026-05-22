@@ -55,7 +55,7 @@ gemmapod build pod.toml --key owner.key --out raj-card.html
 Email it. Embed it. Drop it on your portfolio via:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js"></script>
 <script>
   GemmaPod.mountPod(document.getElementById("agent"), {
     name: "raj-card",
@@ -73,7 +73,7 @@ Email it. Embed it. Drop it on your portfolio via:
 SIGNAL_URL=wss://cloud.gemmapod.com/signal \
 POD_ID=raj-card \
 OWNER_PUBKEY=<your_pubkey_hex> \
-npx @gemmapod/origin
+npx @gemmapod/host
 ```
 
 The daemon serves only tools whose names appear in the signed manifest

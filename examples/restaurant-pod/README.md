@@ -59,7 +59,7 @@ The simulator script is shaped exactly like a real origin daemon's UI
 event emit path. To make it real:
 
 1. Take the same `emit(event)` calls from `src/origin.ts`.
-2. Inside your `@gemmapod/origin` setup (or your own DARTC peer),
+2. Inside your `@gemmapod/host` setup (or your own DARTC peer),
    wrap each event in a signed envelope on topic `gemmapod.ui.event`
    with `payload.schema = "dartc.ui.event/0.1"`.
 3. Send over the data channel — the shim verifies signatures and

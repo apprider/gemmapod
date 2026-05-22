@@ -22,7 +22,7 @@ export async function startCommand(opts: StartOptions): Promise<void> {
     console.log(`supervisor already running at http://localhost:${existing.port} (pid ${existing.pid})`);
     return;
   }
-  const { Supervisor } = await import("@gemmapod/origin/supervisor");
+  const { Supervisor } = await import("@gemmapod/host/supervisor");
   const effectivePort = opts.port ?? envPort();
   if (opts.detach) {
     const args = [process.argv[1]!, "start"];

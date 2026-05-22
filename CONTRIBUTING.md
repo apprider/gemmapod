@@ -13,10 +13,10 @@ packages/
   dartc/    — @gemmapod/dartc   — signed envelope + UI-event types
   core/     — @gemmapod/core    — Rust → WASM signing/verifying (web + node)
   shim/     — @gemmapod/shim    — browser runtime + Preact widget (two IIFEs)
-  browser/  — @gemmapod/browser — npm wrapper around the IIFEs
-  pack/     — @gemmapod/pack    — `gemmapod` CLI: pod.toml → signed .html
-  origin/   — @gemmapod/origin  — owner daemon (DARTC + Ollama proxy)
-  cloud/    — @gemmapod/cloud   — reference signaling broker + pod registry
+  browser/  — @gemmapod/embed — npm wrapper around the IIFEs
+  pack/     — @gemmapod/toolkit    — `gemmapod` CLI: pod.toml → signed .html
+  origin/   — @gemmapod/host  — owner daemon (DARTC + Ollama proxy)
+  cloud/    — @gemmapod/signal   — reference signaling broker + pod registry
 
 apps/
   docs/     — Fumadocs site → docs.gemmapod.com (in this repo)
@@ -63,7 +63,7 @@ because you control cwd directly.
 
 ```sh
 pnpm -C packages/gemmapod build
-pnpm -C packages/origin build      # only if you touched origin
+pnpm -C packages/host build      # only if you touched origin
 
 # Then from any directory:
 node packages/gemmapod/dist/cli.js run examples/raj-card/pod.toml
@@ -73,13 +73,13 @@ node packages/gemmapod/dist/cli.js kill
 
 ### Method 2 — `pnpm link --global`
 
-Closest to what an npm user gets, but `@gemmapod/origin`,
+Closest to what an npm user gets, but `@gemmapod/host`,
 `@gemmapod/core`, and `@gemmapod/shim` still resolve to your local
 workspace sources. Best for end-to-end testing of uncommitted changes
 in sibling packages.
 
 ```sh
-pnpm -C packages/origin build
+pnpm -C packages/host build
 pnpm -C packages/gemmapod build
 pnpm -C packages/gemmapod link --global
 
@@ -144,7 +144,7 @@ After all of these pass, you're safe to publish (`pnpm changeset:publish`).
    - `@gemmapod/dartc` test suite
    - `npm pack --dry-run` to verify the published tarball contents
    - End-to-end CLI smoke (keygen → init → build a signed pod)
-   - If you touched `packages/origin/**`: native build matrix across
+   - If you touched `packages/host/**`: native build matrix across
      macOS / Linux / Windows on Node 22
 
 ## Snapshot releases for PR testing

@@ -2,7 +2,7 @@
 
 Embed a GemmaPod in a Next.js App Router page. The shim IIFE is served
 from `/public/vendor/` (copied at build time from the installed
-`@gemmapod/browser` package); the page uses `<Script>` to load it and a
+`@gemmapod/embed` package); the page uses `<Script>` to load it and a
 client component to mount.
 
 ## Run
@@ -14,7 +14,7 @@ pnpm --filter @gemmapod/example-nextjs-embed dev
 ```
 
 `predev` runs `scripts/copy-shim.mjs`, which copies
-`@gemmapod/browser/dist/gemmapod-shim.iife.js` into `public/vendor/`.
+`@gemmapod/embed/dist/gemmapod-shim.iife.js` into `public/vendor/`.
 
 ## What it shows
 
@@ -26,12 +26,12 @@ pnpm --filter @gemmapod/example-nextjs-embed dev
 - **Cleanup on unmount.** `useEffect` returns a teardown that calls
   `mounted.destroy()`.
 - **Workspace → installed package portability.** The copy-shim script
-  uses `require.resolve("@gemmapod/browser/dist/...")` so the same code
+  uses `require.resolve("@gemmapod/embed/dist/...")` so the same code
   works in a downstream app installing from npm.
 
 ## Production checklist
 
-1. Pin the version: `"@gemmapod/browser": "^0.1.0"` in `package.json`,
+1. Pin the version: `"@gemmapod/embed": "^0.1.0"` in `package.json`,
    no `latest`.
 2. Add a strict CSP via `next.config.mjs` `headers()`. The shim needs
    `'wasm-unsafe-eval'` for the WASM core and `'unsafe-inline'` for the

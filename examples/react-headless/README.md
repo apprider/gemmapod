@@ -33,11 +33,11 @@ pnpm --filter @gemmapod/example-react-headless dev
 ## Production notes
 
 - For a `package.json` install, swap `<script src="https://cdn.jsdelivr.net/…">`
-  for `import "@gemmapod/browser/runtime"` and re-export the global. The
+  for `import "@gemmapod/embed/runtime"` and re-export the global. The
   IIFE side-effects `window.GemmaPod` either way.
 - This example types `window.GemmaPod` loosely (just what it uses); for
-  a real app pull in `@gemmapod/browser/runtime`'s d.ts via
-  `/// <reference types="@gemmapod/browser/dist/gemmapod-browser-runtime" />`.
+  a real app pull in `@gemmapod/embed/runtime`'s d.ts via
+  `/// <reference types="@gemmapod/embed/dist/gemmapod-browser-runtime" />`.
 - If your design system already provides a chat UI (e.g. CopilotKit),
   use [`copilotkit-style`](../copilotkit-style) instead — same wiring
   but with the AG-UI PascalCase mapper.

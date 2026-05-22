@@ -69,9 +69,9 @@ importers:
 
   examples/copilotkit-style:
     dependencies:
-      '@gemmapod/browser':
+      '@gemmapod/embed':
         specifier: workspace:*
-        version: link:../../packages/browser
+        version: link:../../packages/embed
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -97,9 +97,9 @@ importers:
 
   examples/nextjs-embed:
     dependencies:
-      '@gemmapod/browser':
+      '@gemmapod/embed':
         specifier: workspace:*
-        version: link:../../packages/browser
+        version: link:../../packages/embed
       next:
         specifier: ^15.1.3
         version: 15.5.18(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -127,9 +127,9 @@ importers:
 
   examples/react-headless:
     dependencies:
-      '@gemmapod/browser':
+      '@gemmapod/embed':
         specifier: workspace:*
-        version: link:../../packages/browser
+        version: link:../../packages/embed
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -171,50 +171,13 @@ importers:
 
   examples/self-host-signaling:
     dependencies:
-      '@gemmapod/cloud':
+      '@gemmapod/signal':
         specifier: workspace:*
-        version: link:../../packages/cloud
+        version: link:../../packages/signal
     devDependencies:
       '@types/node':
         specifier: ^22.10.2
         version: 22.19.19
-      tsx:
-        specifier: ^4.19.2
-        version: 4.22.0
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-
-  packages/browser:
-    devDependencies:
-      '@gemmapod/shim':
-        specifier: workspace:*
-        version: link:../shim
-
-  packages/cloud:
-    dependencies:
-      '@gemmapod/core':
-        specifier: workspace:*
-        version: link:../core
-      '@hono/node-server':
-        specifier: ^1.13.7
-        version: 1.19.14(hono@4.12.18)
-      commander:
-        specifier: ^12.1.0
-        version: 12.1.0
-      hono:
-        specifier: ^4.6.14
-        version: 4.12.18
-      ws:
-        specifier: ^8.18.0
-        version: 8.20.1
-    devDependencies:
-      '@types/node':
-        specifier: ^22.10.2
-        version: 22.19.19
-      '@types/ws':
-        specifier: ^8.5.13
-        version: 8.18.1
       tsx:
         specifier: ^4.19.2
         version: 4.22.0
@@ -236,6 +199,12 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  packages/embed:
+    devDependencies:
+      '@gemmapod/shim':
+        specifier: workspace:*
+        version: link:../shim
+
   packages/gemmapod:
     dependencies:
       '@clack/prompts':
@@ -244,9 +213,9 @@ importers:
       '@gemmapod/core':
         specifier: workspace:^
         version: link:../core
-      '@gemmapod/origin':
+      '@gemmapod/host':
         specifier: workspace:^
-        version: link:../origin
+        version: link:../host
       '@gemmapod/shim':
         specifier: workspace:^
         version: link:../shim
@@ -267,7 +236,7 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
-  packages/origin:
+  packages/host:
     dependencies:
       '@gemmapod/core':
         specifier: workspace:*
@@ -313,31 +282,6 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
-  packages/pack:
-    dependencies:
-      '@gemmapod/core':
-        specifier: workspace:*
-        version: link:../core
-      '@gemmapod/shim':
-        specifier: workspace:*
-        version: link:../shim
-      commander:
-        specifier: ^12.1.0
-        version: 12.1.0
-      smol-toml:
-        specifier: ^1.3.1
-        version: 1.6.1
-    devDependencies:
-      '@types/node':
-        specifier: ^22.10.2
-        version: 22.19.19
-      tsx:
-        specifier: ^4.19.2
-        version: 4.22.0
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-
   packages/shim:
     dependencies:
       '@gemmapod/core':
@@ -362,6 +306,62 @@ importers:
       vite:
         specifier: ^6.0.5
         version: 6.4.2(@types/node@22.19.19)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.22.0)
+
+  packages/signal:
+    dependencies:
+      '@gemmapod/core':
+        specifier: workspace:*
+        version: link:../core
+      '@hono/node-server':
+        specifier: ^1.13.7
+        version: 1.19.14(hono@4.12.18)
+      commander:
+        specifier: ^12.1.0
+        version: 12.1.0
+      hono:
+        specifier: ^4.6.14
+        version: 4.12.18
+      ws:
+        specifier: ^8.18.0
+        version: 8.20.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.19.19
+      '@types/ws':
+        specifier: ^8.5.13
+        version: 8.18.1
+      tsx:
+        specifier: ^4.19.2
+        version: 4.22.0
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  packages/toolkit:
+    dependencies:
+      '@gemmapod/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gemmapod/shim':
+        specifier: workspace:*
+        version: link:../shim
+      commander:
+        specifier: ^12.1.0
+        version: 12.1.0
+      smol-toml:
+        specifier: ^1.3.1
+        version: 1.6.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.19.19
+      tsx:
+        specifier: ^4.19.2
+        version: 4.22.0
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
 
 packages:
 

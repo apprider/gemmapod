@@ -7,7 +7,7 @@ description: The script-tag embedding cookbook — pin, hash, and lock down.
 
 ```html
 <div id="pod"></div>
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js"></script>
 <script>
   GemmaPod.mountPod(document.getElementById("pod"), {
     name: "Embedded pod",
@@ -32,7 +32,7 @@ version with different bytes fails closed in every visitor's browser.
 
 ```sh
 # Compute SHA-384 of the exact tarball you tested.
-curl -fsSL "https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js" \
+curl -fsSL "https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js" \
   | openssl dgst -sha384 -binary | openssl base64 -A
 ```
 
@@ -40,7 +40,7 @@ Then:
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js"
+  src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js"
   integrity="sha384-PASTE_HASH_HERE"
   crossorigin="anonymous"
 ></script>
@@ -76,7 +76,7 @@ Don't trust jsDelivr's uptime? Host the shim on your own static
 infrastructure:
 
 ```sh
-curl -fsSL "https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js" \
+curl -fsSL "https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js" \
   > public/vendor/gemmapod-shim.iife.js
 ```
 

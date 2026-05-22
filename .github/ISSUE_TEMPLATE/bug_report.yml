@@ -20,14 +20,14 @@ body:
       description: Which `@gemmapod/*` package is the bug in?
       multiple: false
       options:
-        - "@gemmapod/browser (browser SDK / IIFE)"
+        - "@gemmapod/embed (browser SDK / IIFE)"
         - "@gemmapod/shim (browser runtime + Preact widget)"
         - "@gemmapod/runtime (planned)"
         - "@gemmapod/core (Rust → WASM signing/verifying)"
         - "@gemmapod/dartc (envelope + UI-event types)"
-        - "@gemmapod/pack (gemmapod CLI)"
-        - "@gemmapod/origin (owner daemon)"
-        - "@gemmapod/cloud (signaling broker)"
+        - "@gemmapod/toolkit (gemmapod CLI)"
+        - "@gemmapod/host (owner daemon)"
+        - "@gemmapod/signal (signaling broker)"
         - "Documentation (docs.gemmapod.com)"
         - "Examples (examples/*)"
         - "Unsure"
@@ -66,7 +66,7 @@ body:
       label: Reproduction
       description: Steps to reproduce, plus a minimal example if possible.
       placeholder: |
-        1. `pnpm add @gemmapod/browser`
+        1. `pnpm add @gemmapod/embed`
         2. Call `GemmaPod.mountPod(el, { … })`
         3. Observe ...
     validations:

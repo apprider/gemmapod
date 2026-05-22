@@ -30,5 +30,5 @@ Thanks for contributing! A few things make review smooth:
 - [ ] I ran `pnpm -r --filter "./packages/**" build` locally.
 - [ ] I ran `pnpm --filter @gemmapod/dartc test` (and any other relevant suite).
 - [ ] If user-facing, I updated `docs/content/` or the relevant package README.
-- [ ] If touching `packages/origin/**`, I'm aware the `origin-native` CI matrix
+- [ ] If touching `packages/host/**`, I'm aware the `origin-native` CI matrix
       will re-run across macOS/Linux/Windows.

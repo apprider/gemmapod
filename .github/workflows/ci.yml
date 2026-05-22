@@ -77,9 +77,9 @@ jobs:
         run: |
           set -e
           tmp="$(mktemp -d)"
-          node packages/pack/dist/cli.js keygen --out "$tmp/owner.key"
-          node packages/pack/dist/cli.js init --dir "$tmp"
-          node packages/pack/dist/cli.js build "$tmp/pod.toml" \
+          node packages/toolkit/dist/cli.js keygen --out "$tmp/owner.key"
+          node packages/toolkit/dist/cli.js init --dir "$tmp"
+          node packages/toolkit/dist/cli.js build "$tmp/pod.toml" \
             --key "$tmp/owner.key" --out "$tmp/agent.html"
           grep -q "__GEMMAPOD_WASM_B64" "$tmp/agent.html"
           grep -q "__GEMMAPOD_MANIFEST_B64" "$tmp/agent.html"

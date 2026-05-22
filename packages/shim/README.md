@@ -193,7 +193,7 @@ pnpm --filter @gemmapod/shim build
 The pack CLI and apps/web both consume this bundle:
 
 - `apps/web/scripts/copy-shim.mjs` copies it to `apps/web/public/vendor/`.
-- `packages/pack/src/bundle.ts` reads it and inlines it into packed `.html`.
+- `packages/toolkit/src/bundle.ts` reads it and inlines it into packed `.html`.
 
 ## No deploy
 

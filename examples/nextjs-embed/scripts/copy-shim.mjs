@@ -1,9 +1,9 @@
-// Copies the shim IIFE from the workspace @gemmapod/browser into public/vendor/
+// Copies the shim IIFE from the workspace @gemmapod/embed into public/vendor/
 // so the Next.js page can load it via /vendor/gemmapod-shim.iife.js.
 //
-// In a downstream app installing @gemmapod/browser from npm, this same
+// In a downstream app installing @gemmapod/embed from npm, this same
 // pattern works — point `src` at the installed package's dist path:
-//   const src = require.resolve("@gemmapod/browser/dist/gemmapod-shim.iife.js")
+//   const src = require.resolve("@gemmapod/embed/dist/gemmapod-shim.iife.js")
 
 import { copyFileSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,12 +19,12 @@ mkdirSync(destDir, { recursive: true });
 
 let src;
 try {
-  src = require.resolve("@gemmapod/browser/dist/gemmapod-shim.iife.js");
+  src = require.resolve("@gemmapod/embed/dist/gemmapod-shim.iife.js");
 } catch (e) {
   console.error(
-    "[copy-shim] @gemmapod/browser not resolvable. Run from repo root:\n" +
+    "[copy-shim] @gemmapod/embed not resolvable. Run from repo root:\n" +
       "  pnpm install\n" +
-      "  pnpm --filter @gemmapod/shim build && pnpm --filter @gemmapod/browser build",
+      "  pnpm --filter @gemmapod/shim build && pnpm --filter @gemmapod/embed build",
   );
   console.error(e);
   process.exit(1);

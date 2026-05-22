@@ -38,7 +38,7 @@ protect against, and how to report a vulnerability.
   — no fragment of the manifest, persona, or system prompt leaks into
   the DOM.
 
-### `packages/origin` — owner daemon
+### `packages/host` — owner daemon
 - No HTTP server exposed to the public internet — only outbound WSS.
 - Single Ollama URL configured via env, hard-coded into the proxy. Pods
   can't ask it to talk to arbitrary backends.
@@ -74,8 +74,8 @@ protect against, and how to report a vulnerability.
 
 Use **[GitHub's private security advisory flow](https://github.com/apprider/gemmapod/security/advisories/new)**
 for the public SDK packages (`@gemmapod/dartc`, `@gemmapod/core`,
-`@gemmapod/shim`, `@gemmapod/browser`, `@gemmapod/pack`, `@gemmapod/origin`,
-`@gemmapod/cloud`). It's encrypted, gives us a private collaboration space,
+`@gemmapod/shim`, `@gemmapod/embed`, `@gemmapod/toolkit`, `@gemmapod/host`,
+`@gemmapod/signal`). It's encrypted, gives us a private collaboration space,
 and integrates with GitHub's CVE workflow.
 
 If you can't use that flow, email **raj.design@gmail.com** with subject

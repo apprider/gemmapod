@@ -1,4 +1,4 @@
-import type { DiscoveryRecord } from "@gemmapod/origin/discovery";
+import type { DiscoveryRecord } from "@gemmapod/host/discovery";
 
 export interface PodSummary {
   id: string;

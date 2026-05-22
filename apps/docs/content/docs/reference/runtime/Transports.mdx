@@ -42,7 +42,7 @@ runtime.getTransport();            // the live Transport instance
 For a compact one-liner snapshot suitable for status badges or logs:
 
 ```ts
-import { quickTransportStatus } from "@gemmapod/browser/runtime";
+import { quickTransportStatus } from "@gemmapod/embed/runtime";
 
 console.log(quickTransportStatus(runtime));
 // { phase: "ready", transportName: "webrtc", detail: "via webrtc" }
@@ -57,7 +57,7 @@ If you want the WebGPU fallback panel rendered into a specific DOM node
 **without** using `mountPod`'s `fallbackUi: "default"`:
 
 ```ts
-import { attachBrowserFallbackPrepare } from "@gemmapod/browser/runtime";
+import { attachBrowserFallbackPrepare } from "@gemmapod/embed/runtime";
 
 const unmount = attachBrowserFallbackPrepare(myEl, runtime);
 // later

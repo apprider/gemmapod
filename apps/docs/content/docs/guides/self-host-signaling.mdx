@@ -1,6 +1,6 @@
 ---
 title: Self-host the signaling broker
-description: Run @gemmapod/cloud on your VM — 30 lines or one Docker command.
+description: Run @gemmapod/signal on your VM — 30 lines or one Docker command.
 ---
 
 The signaling broker is **transport-only**. It carries:
@@ -18,7 +18,7 @@ opens, the broker is out of the conversation.
 ## Quickest start
 
 ```sh
-npx @gemmapod/cloud --registry memory --port 8080
+npx @gemmapod/signal --registry memory --port 8080
 ```
 
 In-memory broker. Lost on restart. Perfect for demos and local dev.
@@ -26,7 +26,7 @@ In-memory broker. Lost on restart. Perfect for demos and local dev.
 ## Persistent (SQLite)
 
 ```sh
-npx @gemmapod/cloud --registry sqlite --data-dir ./gemmapod-data --port 8080
+npx @gemmapod/signal --registry sqlite --data-dir ./gemmapod-data --port 8080
 ```
 
 `node:sqlite` is built into Node 22+ — no native build, no install
@@ -49,7 +49,7 @@ with sigstore provenance.
 ## Programmatic
 
 ```ts
-import { createSignalServer, SqliteRegistry } from "@gemmapod/cloud";
+import { createSignalServer, SqliteRegistry } from "@gemmapod/signal";
 
 const registry = new SqliteRegistry({ dataDir: "./data" });
 const server = createSignalServer({ registry, port: 8080, hostname: "0.0.0.0" });
@@ -66,7 +66,7 @@ Implement the four-method `Registry` interface — that's the whole
 extension point.
 
 ```ts
-import type { Registry, PodRecord } from "@gemmapod/cloud";
+import type { Registry, PodRecord } from "@gemmapod/signal";
 
 class S3Registry implements Registry {
   async putPod(record: PodRecord, blob: Buffer): Promise<void> {
@@ -82,7 +82,7 @@ createSignalServer({ registry: new S3Registry(), port: 8080 });
 ```
 
 The broker **never** calls `putPod` with an unverified blob. The
-`createPod()` helper inside `@gemmapod/cloud` runs the Ed25519
+`createPod()` helper inside `@gemmapod/signal` runs the Ed25519
 signature check + extracts the inlined manifest before delegating.
 Your backend only sees blobs that already passed verification.
 
@@ -115,6 +115,6 @@ Your backend only sees blobs that already passed verification.
 
 ## See also
 
-- [`@gemmapod/cloud` README](https://github.com/apprider/gemmapod/blob/main/packages/cloud/README.md)
+- [`@gemmapod/signal` README](https://github.com/apprider/gemmapod/blob/main/packages/signal/README.md)
 - [Deploy a pod to a stable URL](/docs/guides/deploy-to-cloud)
 - [Architecture diagram](/docs/introduction/architecture)

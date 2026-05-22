@@ -5,7 +5,7 @@
 > (~960 KB) that you can email, embed, or deploy.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![npm: @gemmapod/browser](https://img.shields.io/npm/v/@gemmapod/browser?label=%40gemmapod%2Fbrowser)](https://www.npmjs.com/package/@gemmapod/browser)
+[![npm: @gemmapod/embed](https://img.shields.io/npm/v/@gemmapod/embed?label=%40gemmapod%2Fbrowser)](https://www.npmjs.com/package/@gemmapod/embed)
 [![Docs](https://img.shields.io/badge/docs-docs.gemmapod.com-58a6ff)](https://docs.gemmapod.com)
 
 **Docs**: <https://docs.gemmapod.com> ·
@@ -30,7 +30,7 @@
               │ persistent WSS
               ▼
    ┌──────────────────────────────────────────────────┐
-   │ @gemmapod/cloud  (signaling broker + registry)   │
+   │ @gemmapod/signal  (signaling broker + registry)   │
    │  • WS  /signal     SDP rendezvous only           │
    │  • POST /pods      upload signed blob            │
    │  • GET  /:id       serve via configured Registry │
@@ -44,13 +44,13 @@
 | [`packages/dartc/`](packages/dartc/README.md)     | `@gemmapod/dartc` — DARTC v0.2 envelope, topic helpers, AG-UI-shaped UI events.    |
 | [`packages/core/`](packages/core/README.md)       | `@gemmapod/core` — Rust → WASM. Signed manifest (CBOR + Ed25519). Web + Node.       |
 | [`packages/shim/`](packages/shim/README.md)       | `@gemmapod/shim` — Browser runtime + Preact widget. Two IIFEs from one source.      |
-| [`packages/browser/`](packages/browser/README.md) | `@gemmapod/browser` — npm/CDN wrapper around the two shim IIFEs.                    |
+| [`packages/embed/`](packages/embed/README.md) | `@gemmapod/embed` — npm/CDN wrapper around the two shim IIFEs.                    |
 | [`packages/gemmapod/`](packages/gemmapod/)        | `gemmapod` — Unified owner CLI: `create` wizard, `run`, `rebuild`, `doctor`.         |
-| [`packages/pack/`](packages/pack/README.md)       | `@gemmapod/pack` — `gemmapod` CLI (deprecated, use `gemmapod`): `init` / `keygen` / `doctor` / `build`. |
-| [`packages/origin/`](packages/origin/README.md)   | `@gemmapod/origin` — Owner-side daemon library. WebRTC + Ollama proxy + signed tool registry. |
-| [`packages/cloud/`](packages/cloud/README.md)     | `@gemmapod/cloud` — Signaling broker + pluggable `Registry` interface.              |
+| [`packages/toolkit/`](packages/toolkit/README.md)       | `@gemmapod/toolkit` — `gemmapod` CLI (deprecated, use `gemmapod`): `init` / `keygen` / `doctor` / `build`. |
+| [`packages/host/`](packages/host/README.md)   | `@gemmapod/host` — Owner-side daemon library. WebRTC + Ollama proxy + signed tool registry. |
+| [`packages/signal/`](packages/signal/README.md)     | `@gemmapod/signal` — Signaling broker + pluggable `Registry` interface.              |
 | [`apps/docs/`](apps/docs/README.md)               | Fumadocs site → docs.gemmapod.com.                                                  |
-| [`examples/`](examples/README.md)                 | hello-pod, script-tag-embed, nextjs-embed, react-headless, copilotkit-style, restaurant-pod, origin-daemon-minimal, self-host-signaling, raj-card. |
+| [`examples/`](examples/README.md)                 | hello-pod, script-tag-embed, nextjs-embed, react-headless, copilotkit-style, restaurant-pod, host-minimal, self-host-signaling, raj-card. |
 | [`dartc.md`](dartc.md)                            | DARTC protocol spec (canonical).                                                    |
 | [`runtime.md`](runtime.md)                        | GemmaPodRuntime SDK spec (canonical).                                                |
 | [`SECURITY.md`](SECURITY.md)                      | Threat model + vulnerability reporting flow.                                        |
@@ -59,11 +59,11 @@
 
 ```sh
 # script-tag embed (CDN)
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js"></script>
 
 # Or from npm
 npm i gemmapod              # owner CLI (create, run, rebuild, doctor)
-npm i @gemmapod/browser     # browser SDK for embedding
+npm i @gemmapod/embed     # browser SDK for embedding
 
 # Self-host the signaling broker
 docker run ghcr.io/apprider/gemmapod-cloud
@@ -103,14 +103,14 @@ npx gemmapod doctor ./my-pod/pod.toml
 [Full quickstart →](https://docs.gemmapod.com/docs/quickstart/first-pod-cli)
 
 <details>
-<summary>Manual workflow (using @gemmapod/pack directly)</summary>
+<summary>Manual workflow (using @gemmapod/toolkit directly)</summary>
 
-> `@gemmapod/pack` is deprecated in favour of the `gemmapod` package above.
+> `@gemmapod/toolkit` is deprecated in favour of the `gemmapod` package above.
 
 ```sh
-pnpm dlx @gemmapod/pack init  --dir ./my-pod
-pnpm dlx @gemmapod/pack keygen --out  ./my-pod/owner.key
-pnpm dlx @gemmapod/pack build  ./my-pod/pod.toml --key ./my-pod/owner.key --out ./my-pod/agent.html
+pnpm dlx @gemmapod/toolkit init  --dir ./my-pod
+pnpm dlx @gemmapod/toolkit keygen --out  ./my-pod/owner.key
+pnpm dlx @gemmapod/toolkit build  ./my-pod/pod.toml --key ./my-pod/owner.key --out ./my-pod/agent.html
 open ./my-pod/agent.html
 ```
 
@@ -125,7 +125,7 @@ core (committed `packages/core/pkg{,-node}/` artefacts work otherwise).
 pnpm install
 pnpm build:core               # rebuilds @gemmapod/core (Rust → WASM)
 pnpm -r --filter "./packages/*" build
-pnpm test                     # runs @gemmapod/dartc + @gemmapod/cloud tests
+pnpm test                     # runs @gemmapod/dartc + @gemmapod/signal tests
 ```
 
 Run the docs locally:
@@ -174,7 +174,7 @@ pnpm dev:docs                 # http://localhost:3002
   signed manifest inside DARTC hello/chat payloads. The origin daemon
   verifies it again and exposes only locally-registered tools whose
   names appear in the signed manifest.
-- **Pluggable signaling backend.** `@gemmapod/cloud`'s `Registry`
+- **Pluggable signaling backend.** `@gemmapod/signal`'s `Registry`
   interface is four methods. `MemoryRegistry` + `SqliteRegistry` ship.
   Bring your own for S3 / R2 / Postgres / Firestore / whatever.
 - **The fallback never auto-downloads.** When WebRTC fails and the

@@ -29,7 +29,7 @@ In another terminal, run your origin daemon against this broker:
 ```sh
 SIGNAL_URL=ws://localhost:8080/signal \
 POD_ID=my-pod \
-pnpm --filter @gemmapod/origin start
+pnpm --filter @gemmapod/host start
 ```
 
 Then build a pod whose `pod.toml` has `signal_url = "ws://localhost:8080/signal"`
@@ -51,13 +51,13 @@ pod.
 ## Swap the storage backend
 
 ```ts
-import { createSignalServer, SqliteRegistry } from "@gemmapod/cloud";
+import { createSignalServer, SqliteRegistry } from "@gemmapod/signal";
 
 const registry = new SqliteRegistry({ dataDir: "./gemmapod-data" });
 createSignalServer({ registry, port: 8080 });
 ```
 
 To plug in anything else (S3, R2, Postgres, …), implement the four-method
-`Registry` interface from `@gemmapod/cloud`. The broker never sees
+`Registry` interface from `@gemmapod/signal`. The broker never sees
 unverified blobs — `createPod()` runs the Ed25519 signature check before
 calling `registry.putPod()`.

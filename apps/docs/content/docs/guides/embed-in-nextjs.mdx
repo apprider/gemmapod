@@ -9,7 +9,7 @@ The runnable version of this guide lives at
 ## App Router setup
 
 ```sh
-npm i @gemmapod/browser
+npm i @gemmapod/embed
 ```
 
 Add a `predev` / `prebuild` step that copies the IIFE into `public/`:
@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const src = require.resolve("@gemmapod/browser/dist/gemmapod-shim.iife.js");
+const src = require.resolve("@gemmapod/embed/dist/gemmapod-shim.iife.js");
 const destDir = join(process.cwd(), "public", "vendor");
 mkdirSync(destDir, { recursive: true });
 copyFileSync(src, join(destDir, "gemmapod-shim.iife.js"));

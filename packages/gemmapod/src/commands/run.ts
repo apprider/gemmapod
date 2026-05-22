@@ -34,7 +34,7 @@ export async function runCommand(opts: RunOptions): Promise<void> {
     }
     return;
   }
-  const { Supervisor } = await import("@gemmapod/origin/supervisor");
+  const { Supervisor } = await import("@gemmapod/host/supervisor");
   const effectivePort = opts.port ?? envPort();
   const supervisor = new Supervisor({ port: effectivePort });
   await supervisor.start();
@@ -63,7 +63,7 @@ async function assertSignalConnected(client: SupervisorClient, podId: string, ti
 }
 
 async function assertSignalConnectedDirect(
-  sup: import("@gemmapod/origin/supervisor").Supervisor,
+  sup: import("@gemmapod/host/supervisor").Supervisor,
   podDir: string,
   timeoutMs: number,
 ): Promise<void> {

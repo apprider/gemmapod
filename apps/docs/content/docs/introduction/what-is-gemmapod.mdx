@@ -26,8 +26,8 @@ Three inlined assets:
    transport config, allowed tools.
 2. **WASM core** (~228 KB) — Rust compiled to WebAssembly. Signature
    verification, manifest parsing, DARTC byte signing. The exact same
-   WASM runs in the browser AND in Node (`@gemmapod/pack` and
-   `@gemmapod/cloud` use it server-side too).
+   WASM runs in the browser AND in Node (`@gemmapod/toolkit` and
+   `@gemmapod/signal` use it server-side too).
 3. **Shim** (~342 KB) — Preact widget + `GemmaPodRuntime` (event bus,
    state store, capability registry) + three transports (WebRTC, in-
    browser fallback, direct HTTP for dev). The WASM is inlined as a
@@ -60,7 +60,7 @@ broker. Take what you need; the surface is intentionally small.
 browser). The SDK is the envelope and the courier.
 
 **It isn't** a chat platform. There's no "GemmaPod cloud" you're
-forced to use. The reference signaling broker (`@gemmapod/cloud`) runs
+forced to use. The reference signaling broker (`@gemmapod/signal`) runs
 on your VM in 30 lines of code. The default registry is in-memory; the
 production registry is whichever storage backend you want behind the
 four-method `Registry` interface.

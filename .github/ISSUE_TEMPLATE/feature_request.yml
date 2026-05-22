@@ -18,14 +18,14 @@ body:
       label: Affected package
       multiple: true
       options:
-        - "@gemmapod/browser"
+        - "@gemmapod/embed"
         - "@gemmapod/shim"
         - "@gemmapod/runtime (planned)"
         - "@gemmapod/core"
         - "@gemmapod/dartc"
-        - "@gemmapod/pack"
-        - "@gemmapod/origin"
-        - "@gemmapod/cloud"
+        - "@gemmapod/toolkit"
+        - "@gemmapod/host"
+        - "@gemmapod/signal"
         - "Documentation"
         - "Examples"
         - "Other / cross-cutting"

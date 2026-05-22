@@ -12,7 +12,7 @@ const { GemmaPodCore } = _require("@gemmapod/core/node") as {
   };
 };
 
-// --- Manifest types (mirrors packages/pack/src/manifest.ts) ---
+// --- Manifest types (mirrors packages/toolkit/src/manifest.ts) ---
 
 export interface Manifest {
   v: number;
@@ -111,7 +111,7 @@ export function fromToml(raw: RawPodToml, ownerPubkeyHex: string): Manifest {
   };
 }
 
-// --- Asset loading (same as packages/pack/src/bundle.ts) ---
+// --- Asset loading (same as packages/toolkit/src/bundle.ts) ---
 
 function packageFile(specifier: string): string {
   return _require.resolve(specifier);
@@ -120,7 +120,7 @@ function packageFile(specifier: string): string {
 async function loadAssets(): Promise<{ shimJs: string; wasmBytes: Uint8Array }> {
   let shimPath: string;
   try {
-    shimPath = packageFile("@gemmapod/browser/dist/gemmapod-shim.iife.js");
+    shimPath = packageFile("@gemmapod/embed/dist/gemmapod-shim.iife.js");
   } catch {
     shimPath = packageFile("@gemmapod/shim/dist/gemmapod-shim.iife.js");
   }

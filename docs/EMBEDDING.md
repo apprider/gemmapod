@@ -21,15 +21,15 @@ How to run GemmaPod in the browser: **packed blob** vs **hosted script**, and wh
 
 The artifact runs **`GemmaPod.boot(document.getElementById("pod"))`**, which verifies the manifest, mounts the chat widget (`ui: "chat"`), and (**if** `transport.fallback` is set) inserts the **default** WebGPU prepare panel above the widget.
 
-## 2. Hosted script (`@gemmapod/browser`)
+## 2. Hosted script (`@gemmapod/embed`)
 
-Pin a version in production and prefer **Subresource Integrity** (see [packages/browser/README.md](../packages/browser/README.md)).
+Pin a version in production and prefer **Subresource Integrity** (see [packages/embed/README.md](../packages/embed/README.md)).
 
 ### Full shim (`gemmapod-shim.iife.js`)
 
 ```html
 <div id="pod"></div>
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-shim.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js"></script>
 <script>
   GemmaPod.mountPod(document.getElementById("pod"), {
     name: "Demo",
@@ -50,10 +50,10 @@ Pin a version in production and prefer **Subresource Integrity** (see [packages/
 
 ### Runtime-only IIFE (`gemmapod-runtime.iife.js`)
 
-Smaller bundle **without** the Preact chat widget — use for React / Vue / CopilotKit-style hosts. Import **`@gemmapod/browser/runtime`** (resolves to `dist/gemmapod-runtime.iife.js`). `window.GemmaPod` includes **`create`**, **`mount`**, **`mountPod`**, **`attachBrowserFallbackPrepare`**, **`quickTransportStatus`**, **`mapDartcUiEventToAgUi`** — but **not** **`boot`** or signing (`initCore` / `GemmaPodCore` live in the full shim only).
+Smaller bundle **without** the Preact chat widget — use for React / Vue / CopilotKit-style hosts. Import **`@gemmapod/embed/runtime`** (resolves to `dist/gemmapod-runtime.iife.js`). `window.GemmaPod` includes **`create`**, **`mount`**, **`mountPod`**, **`attachBrowserFallbackPrepare`**, **`quickTransportStatus`**, **`mapDartcUiEventToAgUi`** — but **not** **`boot`** or signing (`initCore` / `GemmaPodCore` live in the full shim only).
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/browser@0.1.0/dist/gemmapod-runtime.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-runtime.iife.js"></script>
 <script>
   GemmaPod.mountPod(null, config, {
     ui: "none",

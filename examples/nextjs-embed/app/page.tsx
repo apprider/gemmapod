@@ -7,7 +7,7 @@ export default function Home() {
       <p className="lead">
         The widget below is mounted via <code>GemmaPod.mountPod</code> inside a
         client component. The IIFE is served from <code>/public/vendor/</code>
-        (copied at build time from <code>@gemmapod/browser</code>).
+        (copied at build time from <code>@gemmapod/embed</code>).
       </p>
 
       <PodEmbed />

@@ -1,8 +1,8 @@
 # hello-pod — the smallest signed GemmaPod manifest that does something useful.
 #
 # Build with:
-#   pnpm --filter @gemmapod/pack exec gemmapod keygen --out owner.key
-#   pnpm --filter @gemmapod/pack exec gemmapod build pod.toml --key owner.key --out hello-pod.html
+#   pnpm --filter @gemmapod/toolkit exec gemmapod keygen --out owner.key
+#   pnpm --filter @gemmapod/toolkit exec gemmapod build pod.toml --key owner.key --out hello-pod.html
 #
 # Open hello-pod.html in any browser. If you also run `pnpm dev:origin` and
 # `pnpm dev:cloud` locally, the pod chats with your real Gemma 4 over WebRTC.

@@ -23,7 +23,7 @@ description: Where the bytes flow and where the trust boundaries are.
               │ persistent WSS
               ▼
    ┌──────────────────────────────────────────────────┐
-   │ @gemmapod/cloud  (signaling broker + registry)   │
+   │ @gemmapod/signal  (signaling broker + registry)   │
    │  • WS  /signal     SDP rendezvous only           │
    │  • POST /pods      upload signed blob            │
    │  • GET  /:id       serve via configured Registry │
@@ -122,7 +122,7 @@ Detailed threat model: [Security model](/docs/protocol/security-model).
 | `@gemmapod/core`     | Rust → WASM. Signs and verifies manifests + DARTC bytes. |
 | `@gemmapod/dartc`    | Envelope types, canonical JSON, topic helpers, UI-event types. No deps. |
 | `@gemmapod/shim`     | Browser runtime + Preact widget. Two IIFEs (full + runtime-only). |
-| `@gemmapod/browser`  | npm/CDN wrapper around the two IIFEs.             |
-| `@gemmapod/pack`     | The `gemmapod` CLI: init / keygen / doctor / build. |
-| `@gemmapod/origin`   | Owner-side daemon. WebRTC + Ollama proxy + SQLite memory + signed tool registry. |
-| `@gemmapod/cloud`    | Reference signaling broker + pod registry. `Registry` interface — Memory + Sqlite ship; plug in your own. |
+| `@gemmapod/embed`  | npm/CDN wrapper around the two IIFEs.             |
+| `@gemmapod/toolkit`     | The `gemmapod` CLI: init / keygen / doctor / build. |
+| `@gemmapod/host`   | Owner-side daemon. WebRTC + Ollama proxy + SQLite memory + signed tool registry. |
+| `@gemmapod/signal`    | Reference signaling broker + pod registry. `Registry` interface — Memory + Sqlite ship; plug in your own. |

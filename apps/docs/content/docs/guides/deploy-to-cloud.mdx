@@ -4,7 +4,7 @@ description: POST a signed .html to a signaling broker; get back a shareable URL
 ---
 
 Sending pods by email works, but a URL is friendlier. Any signaling
-broker running `@gemmapod/cloud` exposes a `POST /pods` endpoint that:
+broker running `@gemmapod/signal` exposes a `POST /pods` endpoint that:
 
 1. Extracts the inlined signed manifest from your `.html` blob.
 2. Verifies the Ed25519 signature using the same WASM core the browser
@@ -50,7 +50,7 @@ The `cloud.gemmapod.com` endpoint is a courtesy. For production, run
 your own broker — same code, same `POST /pods` route:
 
 ```sh
-npx @gemmapod/cloud --registry sqlite --data-dir ./pods --port 8080
+npx @gemmapod/signal --registry sqlite --data-dir ./pods --port 8080
 # or Docker:
 docker run --rm -p 8080:8080 -v $(pwd)/pods:/data \
   ghcr.io/apprider/gemmapod-cloud:latest \

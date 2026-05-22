@@ -16,7 +16,7 @@ coverage
 # pod artifacts
 *.podblob
 *.pod.html
-packages/pack/test-out/
+packages/toolkit/test-out/
 # Override the blanket "dist" ignore for the shim bundle. The artifact is
 # tracked so App Hosting deploys don't need a JS toolchain to rebuild it
 # on every release. After shim source changes:

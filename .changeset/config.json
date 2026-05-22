@@ -6,7 +6,7 @@
   ],
   "commit": false,
   "fixed": [],
-  "linked": [["@gemmapod/shim", "@gemmapod/browser"]],
+  "linked": [["@gemmapod/shim", "@gemmapod/embed"]],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",

@@ -57,7 +57,7 @@ tampered blob fails verification.
 The origin's local registry is keyed by tool name. Today the registry
 ships three built-in tools (`share_contact`, `show_project`,
 `package_demo_pod`); you can extend it by editing
-[`packages/origin/src/toolRuntime.ts`](https://github.com/apprider/gemmapod/blob/main/packages/origin/src/toolRuntime.ts)
+[`packages/host/src/toolRuntime.ts`](https://github.com/apprider/gemmapod/blob/main/packages/host/src/toolRuntime.ts)
 or — for plug-in style — wrapping the daemon with your own runner.
 
 A minimal local registry entry looks like:
@@ -127,7 +127,7 @@ signed by **your** key. Otherwise anyone running a pod against your
 SIGNAL_URL=wss://cloud.gemmapod.com/signal \
 POD_ID=ticketing-bot \
 OWNER_PUBKEY=<your_pubkey_hex> \
-pnpm --filter @gemmapod/origin start
+pnpm --filter @gemmapod/host start
 ```
 
 ## How the call flows
@@ -150,4 +150,4 @@ pnpm --filter @gemmapod/origin start
 - [`pod.toml` reference](/docs/reference/pod-manifest/pod-toml)
 - [Signed manifest reference](/docs/reference/pod-manifest/signed-manifest)
 - [Security model](/docs/protocol/security-model) — tool-execution trust boundary
-- [Origin daemon README](https://github.com/apprider/gemmapod/blob/main/packages/origin/README.md)
+- [Origin daemon README](https://github.com/apprider/gemmapod/blob/main/packages/host/README.md)

@@ -5,7 +5,7 @@
 | Status | Draft, pending approval |
 | Date | 2026-05-21 |
 | Owner | Raj Kushawaha |
-| Affected packages | `@gemmapod/origin`, `gemmapod` (CLI) |
+| Affected packages | `@gemmapod/host`, `gemmapod` (CLI) |
 | Out of scope | Signal server changes, dartc protocol changes, browser fallback changes |
 
 ## 1. Motivation
@@ -18,15 +18,15 @@ This is a single-owner, single-machine design. Multi-tenant SaaS hosting is not 
 
 ## 2. Pod consumers — architectural framing
 
-A **pod** is the source of truth. It owns identity, persona, system prompt, owner signing key, tool registry, and conversation memory. The supervisor (`@gemmapod/origin`) is the **only thing that runs a pod**.
+A **pod** is the source of truth. It owns identity, persona, system prompt, owner signing key, tool registry, and conversation memory. The supervisor (`@gemmapod/host`) is the **only thing that runs a pod**.
 
 Everything else — including `gemmapod.com` — is a **consumer**. Consumers reach a pod via the signaling/WebRTC path the supervisor already exposes today:
 
 | Consumer | What it is | How it talks to the pod |
 |---|---|---|
-| **Shim HTML** (primary, today) | Single signed `.html` file emailable/embeddable | Embeds `@gemmapod/browser`, opens WebRTC via the signaling broker to the supervisor |
-| **Developer embed** | A dev drops the shim (or `@gemmapod/browser`) into their own website | Same WebRTC path as above |
-| **`gemmapod.com` publish** | Hosted page at a stable URL given to the pod owner | A web page that runs `@gemmapod/browser` against the signaling broker — architecturally identical to a shim, just hosted by us |
+| **Shim HTML** (primary, today) | Single signed `.html` file emailable/embeddable | Embeds `@gemmapod/embed`, opens WebRTC via the signaling broker to the supervisor |
+| **Developer embed** | A dev drops the shim (or `@gemmapod/embed`) into their own website | Same WebRTC path as above |
+| **`gemmapod.com` publish** | Hosted page at a stable URL given to the pod owner | A web page that runs `@gemmapod/embed` against the signaling broker — architecturally identical to a shim, just hosted by us |
 | **Local dashboard** (new in this design) | The supervisor's bundled fleet UI | In-process / loopback HTTP. Sees the pod from the inside; the others see it from the outside. |
 | **Third-party UI** (future, see §9.2) | Someone else's React app, TUI, Electron wrapper, mobile client | Loopback HTTP against the supervisor's `/api/v1/*` API |
 
@@ -328,7 +328,7 @@ Explicitly not handled: heap corruption, OOM, native module segfaults. Those are
 
 ## 11. Migration plan
 
-Concrete changes from today's `@gemmapod/origin@0.3.0`:
+Concrete changes from today's `@gemmapod/host@0.3.0`:
 
 | Area | Today | After |
 |---|---|---|
@@ -343,7 +343,7 @@ Concrete changes from today's `@gemmapod/origin@0.3.0`:
 | API paths | `/api/...` (unversioned) | `/api/v1/...`. No deprecation; coordinated bump. |
 | Workspace dep range in `gemmapod` CLI | `workspace:*` (rewrites to exact at publish) | `workspace:^` so future origin patches flow to existing CLI installs. |
 
-Total estimated effort: **a long afternoon on the runtime refactor + a focused day on the CLI client and supervisor lifecycle + a day on the dashboard rewrite**. No new runtime dependencies (Preact + htm are bundled, not deps). Esbuild is already common; if not already in the workspace it joins as a devDependency on `@gemmapod/origin`.
+Total estimated effort: **a long afternoon on the runtime refactor + a focused day on the CLI client and supervisor lifecycle + a day on the dashboard rewrite**. No new runtime dependencies (Preact + htm are bundled, not deps). Esbuild is already common; if not already in the workspace it joins as a devDependency on `@gemmapod/host`.
 
 ## 12. Testing
 

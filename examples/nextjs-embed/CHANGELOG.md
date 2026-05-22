@@ -5,11 +5,11 @@
 ### Patch Changes
 
 - Updated dependencies []:
-  - @gemmapod/browser@0.3.1
+  - @gemmapod/embed@0.3.1
 
 ## 0.0.1
 
 ### Patch Changes
 
 - Updated dependencies []:
-  - @gemmapod/browser@0.3.0
+  - @gemmapod/embed@0.3.0
