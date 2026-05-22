@@ -55,7 +55,7 @@ body:
         - "Node.js (≥22)"
         - "Packed .html pod (file://)"
         - "Packed .html pod (deployed via gemmapod.com/<id>)"
-        - "Docker (ghcr.io/apprider/gemmapod-origin)"
+        - "Docker (ghcr.io/gemmapod/host)"
         - "Other / multiple"
     validations:
       required: true

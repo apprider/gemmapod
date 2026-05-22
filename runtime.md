@@ -28,7 +28,7 @@ available, what UI to render, and where to put download/prepare UX.
 signed pod manifest + WASM core
   -> GemmaPodRuntime
   -> DARTC transport session
-  -> owner origin daemon / browser fallback / direct endpoint
+  -> owner Host / browser fallback / direct endpoint
   -> environment adapter: browser UI, CopilotKit-style shell, terminal, cloud
 ```
 
@@ -299,7 +299,7 @@ creates a fresh WebRTC peer and a new ephemeral DARTC session key, but the
 runtime sends the stored `conversationId` in `dartc.hello` and
 `gemmapod.chat.request` so the origin reattaches to the existing thread.
 
-The origin daemon persists conversation memory in SQLite keyed by
+The Host persists conversation memory in SQLite keyed by
 `podId + conversation_id` (default `~/.gemmapod/host.sqlite`,
 override with `GEMMAPOD_HOST_DB`). Browser refresh continuity and daemon
 restart continuity are intentionally separate from short-lived WebRTC peers.
@@ -591,7 +591,7 @@ Expected behavior:
 
 1. verify the packed pod
 2. restore or create a conversation id
-3. connect to the owner origin through the pod's transport config
+3. connect to the Host through the pod's transport config
 4. stream text to stdout
 5. show tool/state/activity events in a terminal-friendly way
 

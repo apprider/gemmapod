@@ -1,29 +1,33 @@
-# `@gemmapod/toolkit` (CLI)
+# `@gemmapod/toolkit`
 
-`gemmapod` — turn a `pod.toml` manifest and an owner key into a single
-self-contained `.html` blob.
+Build & sign library for GemmaPod pods. Turns a `pod.toml` manifest
+and an owner key into a single self-contained `.html` capsule.
 
 Signs through the same Rust core the browser verifies with
 (`packages/core/pkg-node`), so encoder/decoder mismatch is impossible by
 construction. The build step does a round-trip verify before emitting the
 artifact.
 
-## Commands
+The unified `gemmapod` CLI uses this package; you typically don't
+install it directly. Use it as a library when you're scripting a
+build pipeline.
+
+## Commands (via the unified CLI)
 
 ```sh
-# New project: pod.toml, .gitignore, embed-example.html
-gemmapod init --dir ./my-agent
+# New project: pod.toml, owner.key, agent.html (interactive wizard)
+gemmapod create --dir ./my-agent
 
-# generate a fresh Ed25519 keypair (0600 JSON file)
+# Generate a fresh Ed25519 keypair (0600 JSON file)
 gemmapod keygen --out owner.key
 
-# validate pod.toml before building
+# Validate pod.toml before building
 gemmapod doctor path/to/pod.toml
 
-# package a pod
+# Package a pod
 gemmapod build path/to/pod.toml \
-  --key  path/to/owner.key \
-  --out  dist/my-pod.html
+  --key path/to/owner.key \
+  --out dist/my-pod.html
 ```
 
 See also **[`../../docs/EMBEDDING.md`](../../docs/EMBEDDING.md)** for script-tag embeds and **`@gemmapod/embed`**.
@@ -82,7 +86,7 @@ the signing identity.
 > (see [`../../runtime.md`](../../runtime.md) §13).
 
 The signed manifest is also the authority DARTC sessions carry back to
-the origin daemon. The origin re-verifies it before using the signed
+the Host. The Host re-verifies it before using the signed
 system prompt or exposing signed tools.
 
 ## Run locally

@@ -1,6 +1,6 @@
 # host-minimal
 
-Run a GemmaPod origin daemon on your own machine in three commands. Your
+Run a GemmaPod Host on your own machine in three commands. Your
 pod blob — wherever it lives — phones home to this daemon over WebRTC, and
 the daemon proxies chat to your local Ollama.
 

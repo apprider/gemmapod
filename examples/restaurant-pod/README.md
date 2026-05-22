@@ -15,7 +15,7 @@ one `state.changed` event and re-render.
 Two halves:
 
 **1. The origin event simulator** — emits the DARTC UI event payloads a
-real origin daemon would send:
+real Host would send:
 
 ```sh
 pnpm --filter @gemmapod/example-restaurant-pod start
@@ -55,7 +55,7 @@ runtime.events.on("ui.event", ({ event }) => {
 
 ## Wire it into a real origin
 
-The simulator script is shaped exactly like a real origin daemon's UI
+The simulator script is shaped exactly like a real Host's UI
 event emit path. To make it real:
 
 1. Take the same `emit(event)` calls from `src/host.ts`.

@@ -2,7 +2,7 @@
 #   pnpm --filter @gemmapod/toolkit exec gemmapod keygen --out owner.key
 #   pnpm --filter @gemmapod/toolkit exec gemmapod build pod.toml --key owner.key --out minimal.html
 #
-# Then start the origin daemon with POD_ID=minimal-origin and open
+# Then start the Host with POD_ID=minimal-origin and open
 # minimal.html in your browser.
 
 name = "minimal-origin"

@@ -53,7 +53,7 @@ your own broker — same code, same `POST /pods` route:
 npx @gemmapod/signal --registry sqlite --data-dir ./pods --port 8080
 # or Docker:
 docker run --rm -p 8080:8080 -v $(pwd)/pods:/data \
-  ghcr.io/apprider/gemmapod-cloud:latest \
+  ghcr.io/gemmapod/signal:latest \
   --registry sqlite --data-dir /data
 ```
 

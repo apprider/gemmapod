@@ -141,7 +141,7 @@ function OwnerUnavailable({ reason }: { reason?: string | null }) {
       <h3 style={S.unavailableTitle}>Owner origin is not reachable right now.</h3>
       <p style={S.unavailableBody}>
         This pod is trying to reach its owner's machine over DARTC. Keep this window open
-        and retry when the origin daemon is online.
+        and retry when the Host is online.
       </p>
       {reason && <p style={S.unavailableReason}>{reason}</p>}
     </div>

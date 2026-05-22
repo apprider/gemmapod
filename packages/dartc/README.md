@@ -10,7 +10,7 @@ as `a2a.discovery`.
 
 ## What it does
 
-- Defines the `DartcEnvelope` shape used by the shim and origin daemon.
+- Defines the `DartcEnvelope` shape used by the shim and Host.
 - Canonicalizes envelopes by sorting object keys recursively before
   signing.
 - Produces the byte payload covered by Ed25519 signatures.
@@ -69,7 +69,7 @@ pnpm --filter @gemmapod/dartc test
 ## Security boundary
 
 This package defines the bytes to sign and verify. It does not hold keys
-and does not choose trust policy. The browser shim and origin daemon
+and does not choose trust policy. The browser shim and Host
 generate ephemeral DARTC session keys, while the signed pod manifest
 remains the authority for pod identity, system prompt, model preference,
 transport config, and tool allow-list.

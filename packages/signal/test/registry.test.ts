@@ -61,7 +61,7 @@ async function withRegistry(name: string, build: () => Promise<Registry>) {
 
 await withRegistry("MemoryRegistry", async () => new MemoryRegistry());
 await withRegistry("SqliteRegistry", async () => {
-  const dataDir = await mkdtemp(path.join(tmpdir(), "gemmapod-cloud-test-"));
+  const dataDir = await mkdtemp(path.join(tmpdir(), "gemmapod-signal-test-"));
   const reg = new SqliteRegistry({ dataDir });
   // Clean up the temp dir after the test process exits.
   process.on("exit", () => void rm(dataDir, { recursive: true, force: true }));

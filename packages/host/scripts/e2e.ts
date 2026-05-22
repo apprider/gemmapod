@@ -10,7 +10,7 @@
 // This script plays the visitor: opens a WebSocket to the cloud, exchanges
 // SDP through it, and then talks to Ollama over the resulting WebRTC data
 // channel (which never traverses the cloud — it's peer-to-peer with the
-// origin daemon).
+// Host).
 
 import WebSocket from "ws";
 import { RTCPeerConnection } from "node-datachannel/polyfill";

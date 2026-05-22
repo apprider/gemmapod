@@ -48,12 +48,12 @@ jobs:
       # Smoke-test: start the daemon, wait briefly, then kill it.
       # If node-datachannel failed to load, the import itself would have
       # thrown and we'd never reach this step.
-      - name: Smoke-test origin daemon import (Unix)
+      - name: Smoke-test Host import (Unix)
         if: runner.os != 'Windows'
         run: |
           node -e "import('./packages/host/dist/daemon.js').then(() => console.log('origin: imported ok')).catch(e => { console.error(e); process.exit(1); })"
 
-      - name: Smoke-test origin daemon import (Windows)
+      - name: Smoke-test Host import (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |

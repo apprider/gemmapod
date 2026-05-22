@@ -93,7 +93,7 @@ GemmaPod implementation detail:
 
 - Packed pods do not contain the owner private key.
 - Visitor/browser sessions generate an ephemeral session key.
-- The origin daemon may sign responses with an origin session key or an owner key
+- The Host may sign responses with an Host session key or an owner key
   if configured.
 - The signed pod manifest remains the authority for pod identity, system prompt,
   model preference, transport policy, and tool allow-list.
@@ -158,7 +158,7 @@ After the WebRTC DataChannel opens, both peers SHOULD exchange `dartc.hello`.
 }
 ```
 
-The origin daemon MUST verify:
+The Host MUST verify:
 
 - The DARTC envelope signature.
 - `timestamp` is within the accepted clock skew window.
@@ -529,7 +529,7 @@ Shipped:
 3. Browser shim signs `dartc.hello`, `gemmapod.chat.request`, and visible
    UI events; verifies origin frames; routes `STATE_*` / `MESSAGES_SNAPSHOT`
    into the runtime state store and chat history.
-4. Origin daemon (`@gemmapod/host`) speaks DARTC v0.2 only on the data
+4. Host (`@gemmapod/host`) speaks DARTC v0.2 only on the data
    channel: verifies the visitor's signed `dartc.hello` + signed manifest,
    advertises an A2A-shaped Agent Card on `a2a.discovery`, streams signed
    `gemmapod.chat.delta` / `done`, and emits signed `gemmapod.ui.event`

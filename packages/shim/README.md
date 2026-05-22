@@ -51,7 +51,7 @@ tool permissions at runtime.
 The runtime creates a stable pod-scoped `conversationId` and stores it with
 visible chat messages in `localStorage`. A page refresh still creates a new
 WebRTC peer, but the next DARTC session carries the same `conversation_id`
-so the origin daemon can attach that peer to the same logical conversation.
+so the Host can attach that peer to the same logical conversation.
 
 The shim understands signed `gemmapod.ui.event` envelopes and feeds them
 into the runtime event bus. Browser embedders can subscribe through
@@ -178,8 +178,8 @@ For the WebRTC playground to talk to a real model:
 
 ```sh
 # in a second shell
-pnpm dev:cloud                 # :8080 (signaling)
-pnpm dev:origin                # connects to cloud, proxies to Ollama
+pnpm dev:signal                 # :8080 (signaling)
+pnpm dev:host                # connects to cloud, proxies to Ollama
 ollama serve                   # if not already running
 ```
 

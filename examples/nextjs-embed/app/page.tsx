@@ -14,7 +14,7 @@ export default function Home() {
 
       <footer>
         Replace <code>signalUrl</code> and <code>podId</code> in
-        <code>PodEmbed.tsx</code> to point at your own origin daemon.
+        <code>PodEmbed.tsx</code> to point at your own Host.
       </footer>
     </main>
   );

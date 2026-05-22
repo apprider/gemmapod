@@ -32,12 +32,12 @@ program
   .option(
     "-r, --registry <kind>",
     "Pod registry backend: 'memory' (volatile) or 'sqlite' (persistent)",
-    (process.env.GEMMAPOD_CLOUD_REGISTRY as "memory" | "sqlite" | undefined) ?? "memory",
+    (process.env.GEMMAPOD_SIGNAL_REGISTRY as "memory" | "sqlite" | undefined) ?? "memory",
   )
   .option(
     "-d, --data-dir <dir>",
     "Persistent data dir (sqlite registry only)",
-    process.env.GEMMAPOD_CLOUD_DATA ?? "./gemmapod-cloud-data",
+    process.env.GEMMAPOD_SIGNAL_DATA ?? "./gemmapod-signal-data",
   );
 
 program.parse(process.argv);

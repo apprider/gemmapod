@@ -33,7 +33,7 @@ Persistent SQLite + filesystem blobs:
 npx @gemmapod/signal --registry sqlite --data-dir ./gemmapod-data --port 8080
 ```
 
-Then point an origin daemon at it:
+Then point a Host at it:
 
 ```sh
 SIGNAL_URL=ws://localhost:8080/signal POD_ID=my-pod \
@@ -47,7 +47,7 @@ SIGNAL_URL=ws://localhost:8080/signal POD_ID=my-pod \
 ```sh
 docker run --rm -p 8080:8080 \
   -v $(pwd)/gemmapod-data:/data \
-  ghcr.io/apprider/gemmapod-cloud:latest \
+  ghcr.io/apprider/gemmapod-signal:latest \
   --registry sqlite --data-dir /data
 ```
 

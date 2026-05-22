@@ -18,7 +18,7 @@ You now have **`hello-pod.html`** (~960 KB). Open it in any browser.
 
 ## What you'll see
 
-- If you have **`pnpm dev:cloud` + `pnpm dev:origin` + `ollama serve`**
+- If you have **`pnpm dev:signal` + `pnpm dev:host` + `ollama serve`**
   running locally, the pod opens a WebRTC data channel back to your origin
   daemon, exchanges DARTC `dartc.hello` envelopes, and chats with the real
   `gemma4:e4b` model on your machine.
@@ -39,5 +39,5 @@ of a degraded persona.
 - Email the `.html` to a friend. They open it; it phones your origin.
 - Deploy it: `curl -X POST -H 'Content-Type: text/html' --data-binary @hello-pod.html https://gemmapod.com/pods` returns a stable `gemmapod.com/ab-cdef-ghij` URL.
 - Add a tool: append `[[tools]]` blocks to `pod.toml`, rebuild, run the
-  origin daemon — the origin will only expose tools whose names appear in
+  Host — the origin will only expose tools whose names appear in
   the signed manifest.

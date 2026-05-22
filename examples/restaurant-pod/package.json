@@ -3,7 +3,7 @@
   "version": "0.0.2",
   "private": true,
   "type": "module",
-  "description": "Tiny origin daemon that streams STATE_SNAPSHOT cart updates over DARTC. The visitor's page renders the cart beside the chat without minting a new topic.",
+  "description": "Tiny Host that streams STATE_SNAPSHOT cart updates over DARTC. The visitor's page renders the cart beside the chat without minting a new topic.",
   "scripts": {
     "dev": "tsx src/host.ts",
     "start": "tsx src/host.ts"

@@ -38,7 +38,7 @@ surprises. Blobs live in `./gemmapod-data/blobs/`, records in
 ```sh
 docker run --rm -p 8080:8080 \
   -v $(pwd)/gemmapod-data:/data \
-  ghcr.io/apprider/gemmapod-cloud:latest \
+  ghcr.io/gemmapod/signal:latest \
   --registry sqlite --data-dir /data
 ```
 

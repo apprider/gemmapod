@@ -32,7 +32,7 @@ Edit `pod.toml`:
 
 - **`system_prompt`** drives persona and tone.
 - **`[transport.webrtc]`** sets where the pod phones home. The pod id
-  here must match the `POD_ID` your origin daemon registers under.
+  here must match the `POD_ID` your Host registers under.
 - **`[[tools]]`** declares an allow-list. The shim doesn't execute tools
-  directly; the origin daemon re-verifies the signed manifest during the
+  directly; the Host re-verifies the signed manifest during the
   DARTC session and exposes only matching local tools.

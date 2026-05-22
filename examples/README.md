@@ -12,7 +12,7 @@ GemmaPod in front of you in under a minute.
 | [react-headless](./react-headless) | React app with custom transcript + composer | Vite + React + `@gemmapod/embed/runtime` |
 | [copilotkit-style](./copilotkit-style) | DARTC ↔ AG-UI event mapping shown side-by-side | Vite + React + `mapDartcUiEventToAgUi` |
 | [restaurant-pod](./restaurant-pod) | `STATE_SNAPSHOT` / `STATE_DELTA` for headless shared state | DARTC UI events + host HTML |
-| [host-minimal](./host-minimal) | Smallest viable origin daemon setup | `@gemmapod/host` + Ollama |
+| [host-minimal](./host-minimal) | Smallest viable Host setup | `@gemmapod/host` + Ollama |
 | [self-host-signaling](./self-host-signaling) | Run your own signaling broker in ~30 lines | `@gemmapod/signal` + Memory/Sqlite registry |
 | [raj-card](./raj-card) | Reference pod — the live explainer at gemmapod.com | `pod.toml` |
 
@@ -30,7 +30,7 @@ pnpm -r --filter "./packages/*" build
 pnpm --filter @gemmapod/example-self-host-signaling start
 # → http://localhost:8080
 
-# 3. Start the origin daemon (needs Ollama running with gemma4:e4b).
+# 3. Start the Host (needs Ollama running with gemma4:e4b).
 SIGNAL_URL=ws://localhost:8080/signal POD_ID=hello-pod \
   pnpm --filter @gemmapod/host start
 
@@ -56,5 +56,5 @@ The simplest production setup is one VM running:
 3. Ollama serving Gemma 4
 
 Both `@gemmapod/signal` and `@gemmapod/host` ship Docker images at
-`ghcr.io/apprider/gemmapod-cloud` and `ghcr.io/apprider/gemmapod-origin`
+`ghcr.io/apprider/gemmapod-signal` and `ghcr.io/apprider/gemmapod-host`
 for one-line `docker run`.

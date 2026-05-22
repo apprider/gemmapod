@@ -5,68 +5,60 @@
 > (~960 KB) that you can email, embed, or deploy.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![npm: @gemmapod/embed](https://img.shields.io/npm/v/@gemmapod/embed?label=%40gemmapod%2Fbrowser)](https://www.npmjs.com/package/@gemmapod/embed)
+[![npm: @gemmapod/embed](https://img.shields.io/npm/v/@gemmapod/embed?label=%40gemmapod%2Fembed)](https://www.npmjs.com/package/@gemmapod/embed)
 [![Docs](https://img.shields.io/badge/docs-docs.gemmapod.com-58a6ff)](https://docs.gemmapod.com)
 
 **Docs**: <https://docs.gemmapod.com> ·
 **Live demo**: <https://gemmapod.com> ·
 **Discussions**: <https://github.com/apprider/gemmapod/discussions>
 
+## Six things to know
+
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│  POD BLOB  (one .html, ~960 KB)                                  │
-│   ├─ signed manifest  (Ed25519 over CBOR)                        │
-│   ├─ WASM core        (Rust: sig verify + DARTC signing)         │
-│   └─ shim             (Preact UI + runtime + transports)         │
-└──────────┬─────────────────────────────────────┬─────────────────┘
-   DARTC   │ over WebRTC (primary)    transformers.js │ (fallback)
-           ▼                                          ▼
-   ┌──────────────────┐                     ┌──────────────────┐
-   │ Host    │                     │ Gemma 4 E2B in   │
-   │ (owner's box)    │                     │ visitor's browser│
-   │  → Ollama        │                     │ (WebGPU, q4)     │
-   │  → Gemma 4 E4B   │                     └──────────────────┘
-   └──────────┬───────┘
-              │ persistent WSS
-              ▼
-   ┌──────────────────────────────────────────────────┐
-   │ @gemmapod/signal  (signaling broker + registry)   │
-   │  • WS  /signal     SDP rendezvous only           │
-   │  • POST /pods      upload signed blob            │
-   │  • GET  /:id       serve via configured Registry │
-   └──────────────────────────────────────────────────┘
+   POD          one signed .html capsule  =  one agent
+
+   ├─ TOOLKIT   build & sign      @gemmapod/toolkit
+   ├─ HOST      device runtime    @gemmapod/host
+   │   ├─ MODEL   local LLM bridge (Ollama / OpenAI-compatible)
+   │   └─ BUS     pod registry, event stream, conversation store
+   ├─ SIGNAL    WebRTC relay     @gemmapod/signal
+   ├─ EMBED     browser runtime  @gemmapod/embed  (+ shim, core)
+   └─ gemmapod  unified CLI       npm i -g gemmapod
 ```
+
+> *Pods are the agents. The Toolkit builds them. Your Host runs them.
+> The Model thinks for them. Signal lets them reach visitors.
+> Embed lets a webpage hold one.*
 
 ## What's in this repo
 
-| path                    | what                                                                                          |
-|-------------------------|-----------------------------------------------------------------------------------------------|
-| [`packages/dartc/`](packages/dartc/README.md)     | `@gemmapod/dartc` — DARTC v0.2 envelope, topic helpers, AG-UI-shaped UI events.    |
-| [`packages/core/`](packages/core/README.md)       | `@gemmapod/core` — Rust → WASM. Signed manifest (CBOR + Ed25519). Web + Node.       |
-| [`packages/shim/`](packages/shim/README.md)       | `@gemmapod/shim` — Browser runtime + Preact widget. Two IIFEs from one source.      |
-| [`packages/embed/`](packages/embed/README.md) | `@gemmapod/embed` — npm/CDN wrapper around the two shim IIFEs.                    |
-| [`packages/gemmapod/`](packages/gemmapod/)        | `gemmapod` — Unified owner CLI: `create` wizard, `run`, `rebuild`, `doctor`.         |
-| [`packages/toolkit/`](packages/toolkit/README.md)       | `@gemmapod/toolkit` — `gemmapod` CLI (deprecated, use `gemmapod`): `init` / `keygen` / `doctor` / `build`. |
-| [`packages/host/`](packages/host/README.md)   | `@gemmapod/host` — Host library. WebRTC + Ollama proxy + signed tool registry. |
-| [`packages/signal/`](packages/signal/README.md)     | `@gemmapod/signal` — Signaling broker + pluggable `Registry` interface.              |
-| [`apps/docs/`](apps/docs/README.md)               | Fumadocs site → docs.gemmapod.com.                                                  |
-| [`examples/`](examples/README.md)                 | hello-pod, script-tag-embed, nextjs-embed, react-headless, copilotkit-style, restaurant-pod, host-minimal, self-host-signaling, raj-card. |
-| [`dartc.md`](dartc.md)                            | DARTC protocol spec (canonical).                                                    |
-| [`runtime.md`](runtime.md)                        | GemmaPodRuntime SDK spec (canonical).                                                |
-| [`SECURITY.md`](SECURITY.md)                      | Threat model + vulnerability reporting flow.                                        |
+| path                                                  | what                                                                                          |
+|-------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| [`packages/dartc/`](packages/dartc/README.md)         | `@gemmapod/dartc` — DARTC v0.2 envelope, topic helpers, AG-UI-shaped UI events.               |
+| [`packages/core/`](packages/core/README.md)           | `@gemmapod/core` — Rust → WASM. Signed manifest (CBOR + Ed25519). Web + Node.                 |
+| [`packages/shim/`](packages/shim/README.md)           | `@gemmapod/shim` — Browser runtime + Preact widget. Two IIFEs from one source.                |
+| [`packages/embed/`](packages/embed/README.md)         | `@gemmapod/embed` — npm/CDN wrapper around the two shim IIFEs.                                |
+| [`packages/gemmapod/`](packages/gemmapod/)            | `gemmapod` — Unified CLI: `create`, `run`, `start`, `status`, `list`, `logs`, `stop`.         |
+| [`packages/toolkit/`](packages/toolkit/README.md)     | `@gemmapod/toolkit` — Build & sign library used by the CLI. Programmatic API for pipelines.   |
+| [`packages/host/`](packages/host/README.md)           | `@gemmapod/host` — Local Host runtime: registry, event bus, conversation store, HTTP+dashboard. |
+| [`packages/signal/`](packages/signal/README.md)       | `@gemmapod/signal` — Signaling broker + pluggable `Registry` interface.                       |
+| [`apps/docs/`](apps/docs/README.md)                   | Fumadocs site → docs.gemmapod.com.                                                            |
+| [`examples/`](examples/README.md)                     | hello-pod, script-tag-embed, nextjs-embed, react-headless, copilotkit-style, restaurant-pod, host-minimal, self-host-signaling, raj-card. |
+| [`dartc.md`](dartc.md)                                | DARTC protocol spec (canonical).                                                              |
+| [`runtime.md`](runtime.md)                            | GemmaPodRuntime SDK spec (canonical).                                                         |
+| [`SECURITY.md`](SECURITY.md)                          | Threat model + vulnerability reporting flow.                                                  |
 
 ## Install
 
 ```sh
-# script-tag embed (CDN)
-<script src="https://cdn.jsdelivr.net/npm/@gemmapod/embed@0.1.0/dist/gemmapod-shim.iife.js"></script>
+# Unified CLI (recommended)
+npm i -g gemmapod
 
-# Or from npm
-npm i gemmapod              # owner CLI (create, run, rebuild, doctor)
-npm i @gemmapod/embed     # browser SDK for embedding
+# Browser SDK for embedding pods in a web page or email
+npm i @gemmapod/embed
 
 # Self-host the signaling broker
-docker run ghcr.io/apprider/gemmapod-cloud
+docker run ghcr.io/gemmapod/signal:latest
 ```
 
 [Full install guide →](https://docs.gemmapod.com/docs/quickstart/install)
@@ -75,46 +67,38 @@ docker run ghcr.io/apprider/gemmapod-cloud
 
 ```sh
 # One interactive wizard — creates pod.toml, owner.key, and agent.html
-npx gemmapod create
+gemmapod create
 ```
 
-That's it. The wizard guides you through name, persona, system prompt,
-tools, and model selection. Your signed `.html` agent capsule lands in
+The wizard walks you through name, persona, system prompt, tools, and
+model. Your signed `.html` agent capsule lands in
 `./my-pod/agent.html`.
 
 **Go live** — stream visitors through your local Ollama over WebRTC:
 
 ```sh
-npx gemmapod run ./my-pod
+gemmapod run ./my-pod
 ```
 
 **After editing `pod.toml`** — rebuild the signed capsule:
 
 ```sh
-npx gemmapod rebuild ./my-pod
+gemmapod rebuild ./my-pod
 ```
 
-**Validate before building:**
+**Validate the manifest before building:**
 
 ```sh
-npx gemmapod doctor ./my-pod/pod.toml
+gemmapod doctor ./my-pod/pod.toml
+```
+
+**Check the runtime is healthy:**
+
+```sh
+gemmapod status
 ```
 
 [Full quickstart →](https://docs.gemmapod.com/docs/quickstart/first-pod-cli)
-
-<details>
-<summary>Manual workflow (using @gemmapod/toolkit directly)</summary>
-
-> `@gemmapod/toolkit` is deprecated in favour of the `gemmapod` package above.
-
-```sh
-pnpm dlx @gemmapod/toolkit init  --dir ./my-pod
-pnpm dlx @gemmapod/toolkit keygen --out  ./my-pod/owner.key
-pnpm dlx @gemmapod/toolkit build  ./my-pod/pod.toml --key ./my-pod/owner.key --out ./my-pod/agent.html
-open ./my-pod/agent.html
-```
-
-</details>
 
 ## Build from source
 
@@ -125,7 +109,7 @@ core (committed `packages/core/pkg{,-node}/` artefacts work otherwise).
 pnpm install
 pnpm build:core               # rebuilds @gemmapod/core (Rust → WASM)
 pnpm -r --filter "./packages/*" build
-pnpm test                     # runs @gemmapod/dartc + @gemmapod/signal tests
+pnpm test                     # runs @gemmapod/dartc + @gemmapod/signal + @gemmapod/host tests
 ```
 
 Run the docs locally:
@@ -138,21 +122,21 @@ pnpm dev:docs                 # http://localhost:3002
 
 | Variant            | Where it runs                                    | Why                                                                |
 | ------------------ | ------------------------------------------------ | ------------------------------------------------------------------ |
-| Gemma 4 E2B        | Visitor's browser via transformers.js + WebGPU   | ~1 GB at q4. Fallback when origin is offline.                       |
-| Gemma 4 E4B        | Owner's machine via Ollama                       | Primary path over a WebRTC data channel.                            |
-| Gemma 4 31B Dense  | Same Ollama endpoint, opt-in per request         | "Heavy mode" for deeper reasoning.                                  |
-| Gemma 4 26B MoE    | Optional sidecar                                 | High-throughput planning / RAG / batch tools.                       |
+| Gemma 4 E2B        | Visitor's browser via transformers.js + WebGPU   | ~1 GB at q4. Fallback when the Host is offline.                    |
+| Gemma 4 E4B        | Owner's Host via Ollama                          | Primary path over a WebRTC data channel.                           |
+| Gemma 4 31B Dense  | Same Ollama endpoint, opt-in per request         | "Heavy mode" for deeper reasoning.                                 |
+| Gemma 4 26B MoE    | Optional sidecar                                 | High-throughput planning / RAG / batch tools.                      |
 
 ## Cross-cutting design decisions
 
 - **Same Rust code signs and verifies everywhere.** `@gemmapod/core`
   builds twice: `pkg/` for browsers (and the shim's IIFE), `pkg-node/`
-  for the CLI and the cloud — so the on-wire signed manifest format
+  for the CLI and the Host — so the on-wire signed manifest format
   cannot diverge between encoder and decoder.
 - **The WASM is inlined inside the shim IIFE** as a `data:` URL.
   Packed pods and the live widget run literally the same WASM module.
-- **Cloud carries SDP only.** Chat bytes flow over the WebRTC data
-  channel directly between visitor and owner origin. The cloud is a
+- **Signal carries SDP only.** Chat bytes flow over the WebRTC data
+  channel directly between visitor and Host. The Signal broker is a
   thin rendezvous + a static-blob proxy.
 - **DARTC is the data-channel protocol.** Signed JSON envelopes,
   topic-multiplexed. A2A Agent Cards exchanged on `a2a.discovery`; chat
@@ -170,7 +154,7 @@ pnpm dev:docs                 # http://localhost:3002
 - **Manifest signature is enforced before mount.** A tampered blob
   surfaces a visible "gemmapod refused to mount" instead of a silently
   altered persona.
-- **Tools are signed and origin-enforced.** Packed pods carry the
+- **Tools are signed and Host-enforced.** Packed pods carry the
   signed manifest inside DARTC hello/chat payloads. The Host
   verifies it again and exposes only locally-registered tools whose
   names appear in the signed manifest.
@@ -186,8 +170,8 @@ pnpm dev:docs                 # http://localhost:3002
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md). The short version: open an
 issue → branch → add a changeset (`pnpm changeset`) for any change that
-affects a published package → open the PR. CI runs build, dartc + cloud
-tests, `npm pack` dry-runs, and an end-to-end CLI smoke.
+affects a published package → open the PR. CI runs build, dartc +
+signal tests, `npm pack` dry-runs, and an end-to-end CLI smoke.
 
 ## License
 

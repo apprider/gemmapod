@@ -205,7 +205,7 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
     );
 
     const startNow = await confirm({
-      message: "Start the origin daemon now? (requires Ollama)",
+      message: "Start the Host now? (requires Ollama)",
       initialValue: ollama !== null,
     });
 

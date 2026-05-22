@@ -24,7 +24,7 @@ You should see:
 
 ## Hook a pod up to it
 
-In another terminal, run your origin daemon against this broker:
+In another terminal, run your Host against this broker:
 
 ```sh
 SIGNAL_URL=ws://localhost:8080/signal \

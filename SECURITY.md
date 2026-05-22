@@ -17,7 +17,7 @@ protect against, and how to report a vulnerability.
 | 8 | Attacker uploads a malformed blob to `/pods` to crash the cloud.                    | **Mitigated.** The cloud verifies the inlined manifest *before* writing anything to Cloud Storage or Firestore. Oversized (>50 MB) blobs are rejected at the edge. |
 | 9 | Attacker spams `/pods` to exhaust storage.                                          | **Open.** No rate limit yet (D12 backlog). App Hosting per-IP throttling is the current ceiling. |
 | 10 | Owner's secret key is stolen.                                                       | **Out of scope** — they can sign arbitrary pods. Rotation = sign new pods, deploy with a new id. No revocation mechanism today. |
-| 11 | Owner's origin daemon is breached, attacker proxies arbitrary content through the data channel. | **Out of scope** — the owner trusts their own machine. Tool calls are constrained by the signed manifest allow-list plus the daemon's local registry, but a breached origin can still lie about its own outputs.    |
+| 11 | Owner's Host is breached, attacker proxies arbitrary content through the data channel. | **Out of scope** — the owner trusts their own machine. Tool calls are constrained by the signed manifest allow-list plus the daemon's local registry, but a breached Host can still lie about its own outputs.    |
 
 ## Defense layers, by component
 

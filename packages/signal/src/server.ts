@@ -1,4 +1,4 @@
-// gemmapod-cloud signaling broker + pod registry.
+// gemmapod-signal signaling broker + pod registry.
 //
 // One process holds three kinds of state:
 //   - origin sockets: registered by a pod owner ({t:"register", podId}).
@@ -28,9 +28,9 @@ export interface CreateSignalServerOptions {
   hostname?: string;
   /** Override default pod-blob security headers (CSP, Permissions-Policy). */
   podHeaderOptions?: PodHeaderOptions;
-  /** Hook called when an origin daemon registers. Use for telemetry. */
+  /** Hook called when a Host registers. Use for telemetry. */
   onOriginRegistered?: (podId: string) => void;
-  /** Hook called when an origin daemon disconnects. */
+  /** Hook called when a Host disconnects. */
   onOriginDisconnected?: (podId: string) => void;
 }
 
