@@ -56,3 +56,44 @@ test("PodRuntime cannot emit events tagged with another pod's id", async () => {
   if (aReceived[0]!.scope === "pod") assert.equal(aReceived[0]!.podId, "A");
   if (bReceived[0]!.scope === "pod") assert.equal(bReceived[0]!.podId, "B");
 });
+
+test("scheduleReconnect caps backoff at 5 minutes", async () => {
+  const { PodRuntime } = await import("./podRuntime.js");
+  const events: unknown[] = [];
+  const runtime = new (PodRuntime as any)(
+    {
+      podId: "p1",
+      podDir: "/tmp/p1",
+      manifest: { name: "p1", systemPrompt: "", ownerPublicKey: "", signature: "", raw: {} },
+      signalUrl: "ws://127.0.0.1:1",
+      model: "gemma4:e4b",
+    },
+    {
+      ollamaUrl: "http://localhost:11434",
+      emitEvent: (e: unknown) => events.push(e),
+      conversationStore: () => ({ get: () => undefined, set: () => {} }),
+    },
+  );
+  (runtime as any).reconnectAttempt = 20;
+  const delay = (runtime as any).computeReconnectDelay();
+  assert.equal(delay, 300_000);
+});
+
+test("signal failures are deduplicated in logs", async () => {
+  const { PodRuntime } = await import("./podRuntime.js");
+  const runtime = new (PodRuntime as any)(
+    { podId: "p2", podDir: "/tmp/p2", manifest: { name: "p2", systemPrompt: "", ownerPublicKey: "", signature: "", raw: {} }, signalUrl: "ws://127.0.0.1:1", model: "gemma4:e4b" },
+    { ollamaUrl: "http://localhost:11434", emitEvent: () => {}, conversationStore: () => ({ get: () => undefined, set: () => {} }) },
+  );
+  const logs: string[] = [];
+  const origWarn = console.warn;
+  console.warn = (...a: unknown[]) => logs.push(a.join(" "));
+  try {
+    (runtime as any).markSignalDown(new Error("connect refused"));
+    (runtime as any).markSignalDown(new Error("connect refused"));
+    (runtime as any).markSignalDown(new Error("connect refused"));
+    assert.equal(logs.filter(l => l.includes("signal unreachable")).length, 1);
+  } finally {
+    console.warn = origWarn;
+  }
+});

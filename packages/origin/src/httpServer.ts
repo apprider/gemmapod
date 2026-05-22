@@ -125,6 +125,8 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
         status: p.status,
         peers: p.peers.length,
         lastError: p.lastError,
+        signalState: p.signalState,
+        signalLastError: p.signalLastError,
       })),
     }),
   );
@@ -153,6 +155,8 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
       status: pod.status,
       lastError: pod.lastError,
       peers: pod.peers,
+      signalState: pod.signalState,
+      signalLastError: pod.signalLastError,
     });
   });
 

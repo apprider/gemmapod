@@ -45,6 +45,9 @@ const ICE_SERVERS: RTCIceServer[] = [
 ];
 const MAX_CONVERSATION_MESSAGES = 80;
 
+const SIGNAL_RECONNECT_INITIAL_MS = 500;
+const SIGNAL_RECONNECT_CAP_MS = 300_000; // 5 minutes
+
 const _require = createRequire(import.meta.url);
 
 type SignalMsg =
@@ -117,6 +120,9 @@ export class PodRuntime {
   private _peers = new Map<string, PeerSession>();
   private _lastError: string | undefined;
   private _totalMessages = 0;
+  private _signalState: "connecting" | "open" | "down" = "connecting";
+  private _signalDownLoggedAt: number | null = null;
+  private _signalLastError: string | undefined;
 
   // Runtime state (only valid between start() and stop()).
   private ws: WebSocket | null = null;
@@ -143,6 +149,8 @@ export class PodRuntime {
   get manifest(): SignedPodManifest { return this.config.manifest; }
   get totalMessages(): number { return this._totalMessages; }
   get activePeerCount(): number { return this.activePeers.size; }
+  get signalState(): "connecting" | "open" | "down" { return this._signalState; }
+  get signalLastError(): string | undefined { return this._signalLastError; }
 
   emitPodEvent(event: PodLifecycleEvent): void {
     this.adapter.emitEvent({ scope: "pod", podId: this.podId, event });
@@ -250,7 +258,7 @@ export class PodRuntime {
   // ── signaling ───────────────────────────────────────────────────────────
 
   private connectSignal(): void {
-    console.log(`[origin] connecting to ${this.config.signalUrl} (pod=${this.podId})…`);
+    this.markSignalConnecting();
 
     const signalUrlObj = new URL(this.config.signalUrl);
     const secure = signalUrlObj.protocol === "wss:" || signalUrlObj.protocol === "https:";
@@ -267,7 +275,6 @@ export class PodRuntime {
 
     ws.on("open", () => {
       this.reconnectAttempt = 0;
-      console.log(`[origin] signaling connected; registering pod ${this.podId}`);
       try {
         ws.send(JSON.stringify({ t: "register", podId: this.podId } satisfies SignalMsg));
         this.emitPodEvent({
@@ -277,6 +284,7 @@ export class PodRuntime {
           timestamp: Date.now(),
         });
         this.clearLastError();
+        this.markSignalUp();
       } catch (e) {
         this.recordError(e, "signal register", true);
       }
@@ -291,8 +299,8 @@ export class PodRuntime {
     });
 
     ws.on("close", (code) => {
-      console.log(`[origin] signaling closed (${code})`);
       const wasOpen = this.ws === ws;
+      this.markSignalDown(`closed (${code})`);
       if (wasOpen) {
         this.ws = null;
         this.emitPodEvent({
@@ -307,7 +315,7 @@ export class PodRuntime {
     });
 
     ws.on("error", (e) => {
-      console.warn(`[origin] signaling error: ${e.message}`);
+      this.markSignalDown(e);
     });
   }
 
@@ -361,10 +369,15 @@ export class PodRuntime {
     }
   }
 
+  private computeReconnectDelay(): number {
+    const exponent = Math.min(this.reconnectAttempt, 12);
+    return Math.min(SIGNAL_RECONNECT_CAP_MS, SIGNAL_RECONNECT_INITIAL_MS * 2 ** exponent);
+  }
+
   private scheduleReconnect(): void {
     if (this.stopping) return;
     this.reconnectAttempt++;
-    const wait = Math.min(30_000, 500 * 2 ** Math.min(this.reconnectAttempt, 6));
+    const wait = this.computeReconnectDelay();
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       if (!this.stopping) {
@@ -375,6 +388,29 @@ export class PodRuntime {
         }
       }
     }, wait);
+  }
+
+  private markSignalDown(reason: Error | string): void {
+    const msg = reason instanceof Error ? reason.message : reason;
+    this._signalState = "down";
+    this._signalLastError = msg;
+    if (this._signalDownLoggedAt === null) {
+      this._signalDownLoggedAt = Date.now();
+      console.warn(`[origin] signal unreachable: ${this.config.signalUrl} — ${msg}. Will retry quietly.`);
+    }
+  }
+
+  private markSignalUp(): void {
+    this._signalState = "open";
+    if (this._signalDownLoggedAt !== null) {
+      console.log(`[origin] signal reconnected after ${Math.round((Date.now() - this._signalDownLoggedAt) / 1000)}s`);
+      this._signalDownLoggedAt = null;
+    }
+    this._signalLastError = undefined;
+  }
+
+  private markSignalConnecting(): void {
+    this._signalState = "connecting";
   }
 
   // ── peer + WebRTC ───────────────────────────────────────────────────────
