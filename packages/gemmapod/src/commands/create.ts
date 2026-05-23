@@ -52,9 +52,9 @@ ${opts.systemPrompt.trim()}
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "${opts.signalUrl}"
 pod_id = "${opts.slug}"
 
@@ -187,8 +187,8 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
       persona,
       system_prompt: systemPrompt,
       transport: {
-        preferred: ["webrtc", "fallback"],
-        webrtc: { signal_url: signalUrl, pod_id: slug },
+        preferred: ["dartc", "fallback"],
+        dartc: { signal_url: signalUrl, pod_id: slug },
         fallback: { tier: "e2b" },
       },
       tools: tools.map((t) => ({ name: t, description: `Built-in tool: ${t}` })),
