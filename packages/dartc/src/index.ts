@@ -258,6 +258,8 @@ export interface ManifestInput {
   owner_pubkey?: string;
   transport?: {
     preferred?: string[];
+    dartc?: { signal_url?: string; pod_id?: string };
+    /** @deprecated legacy key — accepted on read for old manifests. */
     webrtc?: { signal_url?: string; pod_id?: string };
     fallback?: { tier?: string };
   };
@@ -281,14 +283,13 @@ export function agentCardFromManifest(
   manifest: ManifestInput,
   options?: { deployUrl?: string },
 ): PodAgentCard {
-  const podId =
-    manifest.transport?.webrtc?.pod_id ?? manifest.id ?? manifest.name;
+  const dartcManifest = manifest.transport?.dartc ?? manifest.transport?.webrtc;
+  const podId = dartcManifest?.pod_id ?? manifest.id ?? manifest.name;
   const transport: GemmaPodPodExtension["transport"] = {
-    preferred: manifest.transport?.preferred ?? ["webrtc", "fallback"],
+    preferred: manifest.transport?.preferred ?? ["dartc", "fallback"],
   };
-  const rtc = manifest.transport?.webrtc;
-  if (rtc?.signal_url && rtc?.pod_id) {
-    transport.webrtc = { signal_url: rtc.signal_url, pod_id: rtc.pod_id };
+  if (dartcManifest?.signal_url && dartcManifest?.pod_id) {
+    transport.dartc = { signal_url: dartcManifest.signal_url, pod_id: dartcManifest.pod_id };
   }
   if (manifest.transport?.fallback?.tier) {
     transport.fallback = { tier: manifest.transport.fallback.tier };
