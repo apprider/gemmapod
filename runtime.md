@@ -175,7 +175,7 @@ spine.
 
 ```txt
 DARTC signed frames
-  -> transport adapter (webrtc / fallback / direct)
+  -> transport adapter (dartc / fallback / direct)
   -> verifier + router
   -> RuntimeEventBus
   -> RuntimeStateStore / chat history / capability registry
@@ -216,8 +216,8 @@ Shipped event surface (`packages/shim/src/runtime/events.ts`):
 | `transport.connecting` | Connection attempt started (`transport` is `"auto"` for the multi-transport selector). |
 | `transport.ready` | A transport opened and is ready to chat. |
 | `transport.updated` | Internal transport object mutated (e.g. fallback `state` flipped) — UIs poll-driven before this can rerender on a single event. |
-| `transport.fallback` | Selector fell through from `from` to `to` (e.g. `webrtc` → `fallback`). |
-| `transport.webrtc` | Stage events from the WebRTC connection ladder (signaling open, hello, etc.). |
+| `transport.fallback` | Selector fell through from `from` to `to` (e.g. `dartc` → `fallback`). |
+| `transport.dartc` | Stage events from the DARTC connection ladder (signaling open, hello, etc.). |
 | `a2a.card` | A2A Agent Card discovered (over `a2a.discovery` or via `CUSTOM name="a2a.card"`). |
 | `ui.event` | A verified `DartcUiEvent` (run lifecycle, text message, tool call, state, activity, custom, raw). |
 | `chat.history` | History changed (after `stream`/`send`/`clear`/`setHistory`/`MESSAGES_SNAPSHOT`). |
@@ -356,7 +356,7 @@ Default grants today:
 | --- | --- | --- | --- |
 | `ui.render` | granted | **not granted** | Only full shim ships the Preact widget. |
 | `storage.local` | granted | granted | `localStorage` for conversation state. |
-| `transport.webrtc` | granted | granted | WebRTC DataChannel transport available. |
+| `transport.dartc` | granted | granted | DARTC P2P data channel transport available. |
 | `transport.direct` | granted | granted | Direct HTTP transport available. |
 | `transport.browser-fallback` | granted | granted | WebGPU + transformers.js fallback available (subject to `navigator.gpu`). |
 
@@ -467,13 +467,15 @@ interface RuntimeTransport {
 
 Current shipped transports (`packages/shim/src/transports/`):
 
-- `webrtc`: DARTC over WebRTC DataChannel (`dartc.v0`) via cloud signaling
+- `dartc`: DARTC P2P data channel (`dartc.v0`) — our enhanced WebRTC, see [dartc.org](https://dartc.org). Reaches the owner origin via cloud signaling.
 - `fallback`: in-browser local model via transformers.js + WebGPU
 - `direct`: local HTTP endpoint for development
 
+> **Back-compat:** pods built before 0.4.0 may set `[transport.webrtc]` in their `pod.toml` and have `webrtc` baked into their signed manifest. Both keys are accepted on read (Rust serde alias + JS `dartc ?? webrtc` fallback).
+
 Selector behavior (`selectTransport`):
 
-1. Try `webrtc` if configured. Wait for the data channel to open.
+1. Try `dartc` if configured. Wait for the data channel to open.
 2. On failure, return `fallback` if it's configured **and** `navigator.gpu`
    exists. The fallback is returned **unprepared** — UIs must call
    `prepare()` on a user gesture.
@@ -546,7 +548,7 @@ Preact-bearing browser adapter.
     systemPrompt: "You take orders and maintain a cart.",
     model: "gemma4:e4b",
     transport: {
-      webrtc: {
+      dartc: {
         signalUrl: "https://signal.gemmapod.com/signal",
         podId: "restaurant-demo",
       },

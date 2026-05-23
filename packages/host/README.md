@@ -139,7 +139,7 @@ Per-pod (in each pod's `pod.toml`):
 | field                       | meaning                                                                |
 |-----------------------------|------------------------------------------------------------------------|
 | `pod_id`                    | Pod id the Host registers for at the signaling broker.                 |
-| `[transport.webrtc].signal_url` | Signaling endpoint. `wss://signal.gemmapod.com/signal` by default.  |
+| `[transport.dartc].signal_url` | Signaling endpoint. `wss://signal.gemmapod.com/signal` by default. (Legacy key `[transport.webrtc]` still accepted.) |
 | `[owner].pubkey`            | Optional Ed25519 owner key the signed manifest must match.             |
 | `model`                     | Default Ollama (or OpenAI-compat) model name.                          |
 
