@@ -1,6 +1,6 @@
 {
   "name": "@gemmapod/host",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "Local Host runtime for GemmaPod pods. Owns the pod registry, event bus, conversation/state stores, signaling WebRTC bridge to visitors, and the loopback HTTP+dashboard API. Used by the unified `gemmapod` CLI; can also be embedded programmatically.",
   "keywords": [

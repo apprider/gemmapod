@@ -1,5 +1,25 @@
 # @gemmapod/shim
 
+## 0.4.0
+
+### Minor Changes
+
+- feat: transport.webrtc → transport.dartc rename with backward compatibility
+
+  - @gemmapod/core: WASM manifest now reads/emits `transport.dartc` with legacy `transport.webrtc` fallback
+  - @gemmapod/dartc: agent card and transport types updated for dartc namespace
+  - @gemmapod/gemmapod: CLI create/build now writes `[transport.dartc]`
+  - @gemmapod/host: accepts `transport.dartc` with legacy fallback, adds integration test
+  - @gemmapod/shim: WebRtcTransport renamed to DartcTransport, reads both transport keys
+  - @gemmapod/toolkit: manifest writer uses `[transport.dartc]`, reader supports either key
+  - @gemmapod/embed: rebuilt shim bundles with dartc rename
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @gemmapod/core@0.4.0
+  - @gemmapod/dartc@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes

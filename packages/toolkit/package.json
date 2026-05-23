@@ -1,6 +1,6 @@
 {
   "name": "@gemmapod/toolkit",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "Build toolkit for GemmaPod pods: signs pod.toml + owner Ed25519 key into a self-mounting .html capsule, validates manifests, generates owner keys. Used by the unified `gemmapod` CLI; also usable as a library.",
   "keywords": [
