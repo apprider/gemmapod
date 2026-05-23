@@ -18,7 +18,7 @@ cloud all share, plus byte-level Ed25519 helpers used by DARTC.
     as a base64 `data:` URL). The full IIFE re-exports `GemmaPodCore` so
     `apps/web/build` can sign manifests in the browser.
   - **`pkg-node/`** — `wasm-pack --target nodejs`. Consumed by
-    `packages/pack` (build verify round-trip) and `apps/cloud`
+    `packages/toolkit` (build verify round-trip) and `apps/cloud`
     (`POST /pods` server-side verify). Same code path as the browser.
 
 Native Rust tests cover the round-trip (`tests/roundtrip.rs`).
