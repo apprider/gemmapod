@@ -25,6 +25,8 @@ interface RawManifest {
   owner_pubkey: string;
   transport: {
     preferred?: string[];
+    dartc?: { signal_url: string; pod_id: string };
+    /** Legacy key; signed pods built before the rename emit this. */
     webrtc?: { signal_url: string; pod_id: string };
     direct?: { base_url: string };
     fallback?: { tier?: string };
@@ -63,9 +65,10 @@ function toPodConfig(m: RawManifest): PodConfig {
     tools: m.tools ?? [],
     signedManifestB64: (window as unknown as BootGlobals).__GEMMAPOD_MANIFEST_B64,
     transport: {
-      webrtc: m.transport.webrtc
-        ? { signalUrl: m.transport.webrtc.signal_url, podId: m.transport.webrtc.pod_id }
-        : undefined,
+      dartc: (() => {
+        const t = m.transport.dartc ?? m.transport.webrtc;
+        return t ? { signalUrl: t.signal_url, podId: t.pod_id } : undefined;
+      })(),
       direct: m.transport.direct ? { baseUrl: m.transport.direct.base_url } : undefined,
       fallback: m.transport.fallback
         ? { tier: m.transport.fallback.tier }

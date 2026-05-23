@@ -1,6 +1,6 @@
 import type { A2AAgentCard, DartcUiEvent } from "@gemmapod/dartc";
 import type { ChatChunk, ChatMessage, PodConfig, Transport } from "../types";
-import type { WebRtcConnectEvent } from "../transports/webrtc";
+import type { DartcConnectEvent } from "../transports/dartc";
 import type { RuntimeStateStore } from "./state";
 
 export type RuntimeTransportStatus = "idle" | "connecting" | "ready" | "error" | "destroyed";
@@ -10,7 +10,7 @@ export interface RuntimeTransportState {
   name?: string;
   trace: string[];
   error?: string;
-  webrtcEvents: WebRtcConnectEvent[];
+  dartcEvents: DartcConnectEvent[];
 }
 
 export interface RuntimeChatInput {
@@ -63,11 +63,11 @@ export type RuntimeEvent =
   | { type: "runtime.ready"; runtime: GemmaPodRuntime }
   | { type: "runtime.destroyed"; runtime: GemmaPodRuntime }
   | { type: "runtime.error"; error: Error }
-  | { type: "transport.connecting"; transport: "webrtc" | "fallback" | "direct" | "auto" }
+  | { type: "transport.connecting"; transport: "dartc" | "fallback" | "direct" | "auto" }
   | { type: "transport.ready"; transport: string }
   | { type: "transport.updated"; transport: Transport | null }
   | { type: "transport.fallback"; from: string; to: string; reason: string }
-  | { type: "transport.webrtc"; event: WebRtcConnectEvent }
+  | { type: "transport.dartc"; event: DartcConnectEvent }
   | { type: "a2a.card"; card: A2AAgentCard }
   | { type: "ui.event"; event: DartcUiEvent }
   | { type: "chat.history"; messages: ChatMessage[] }

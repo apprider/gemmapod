@@ -13,6 +13,9 @@ export interface PodConfig {
 
 export interface TransportConfig {
   direct?: { baseUrl: string };
+  /** DARTC transport. New pods set this. */
+  dartc?: { signalUrl: string; podId: string };
+  /** @deprecated since 0.4.0 — old pod blobs may still hold this key; the runtime falls back to it. */
   webrtc?: { signalUrl: string; podId: string };
   fallback?: { tier?: string };
 }

@@ -39,7 +39,7 @@ class BrowserGemmaPodRuntime implements GemmaPodRuntime {
   readonly transport: RuntimeTransportState = {
     status: "idle",
     trace: [],
-    webrtcEvents: [],
+    dartcEvents: [],
   };
   readonly capabilities: RuntimeCapabilityRegistry;
   readonly events: RuntimeEventBus = new LocalRuntimeEventBus();
@@ -57,13 +57,13 @@ class BrowserGemmaPodRuntime implements GemmaPodRuntime {
     const stored = loadConversation(config);
     this.conversationId = config.conversationId ?? stored.id;
     this.manifest = { ...config, conversationId: this.conversationId };
-    this.podId = this.manifest.transport.webrtc?.podId ?? this.manifest.name;
+    this.podId = this.manifest.transport.dartc?.podId ?? this.manifest.transport.webrtc?.podId ?? this.manifest.name;
     this.historyMessages = stored.messages;
     this.mountChat = options.mountChat;
 
     const caps = options.grantUiRenderCapability
-      ? ["ui.render", "storage.local", "transport.webrtc", "transport.direct", "transport.browser-fallback"]
-      : ["storage.local", "transport.webrtc", "transport.direct", "transport.browser-fallback"];
+      ? ["ui.render", "storage.local", "transport.dartc", "transport.direct", "transport.browser-fallback"]
+      : ["storage.local", "transport.dartc", "transport.direct", "transport.browser-fallback"];
     this.capabilities = new LocalCapabilityRegistry(caps);
     this.chat = this.createChatApi();
     this.state.subscribe((state) => this.events.emit({ type: "state.changed", state }));
@@ -98,17 +98,17 @@ class BrowserGemmaPodRuntime implements GemmaPodRuntime {
     this.transport.status = "connecting";
     this.transport.error = undefined;
     this.transport.trace = [];
-    this.transport.webrtcEvents = [];
+    this.transport.dartcEvents = [];
     this.events.emit({ type: "transport.connecting", transport: "auto" });
 
     try {
       const result = await selectTransport(this.manifest, {
-        onWebRtcEvent: (event) => {
-          this.transport.webrtcEvents = [
-            ...this.transport.webrtcEvents.filter((candidate) => candidate.stage !== event.stage),
+        onDartcEvent: (event) => {
+          this.transport.dartcEvents = [
+            ...this.transport.dartcEvents.filter((candidate) => candidate.stage !== event.stage),
             event,
           ];
-          this.events.emit({ type: "transport.webrtc", event });
+          this.events.emit({ type: "transport.dartc", event });
         },
       });
       this.currentTransport = result.transport;
@@ -119,10 +119,10 @@ class BrowserGemmaPodRuntime implements GemmaPodRuntime {
         this.attachFallbackTransportHooks(result.transport);
       }
       this.bridgeTransport(result.transport);
-      if (result.trace.length > 0 && result.transport.name !== "webrtc") {
+      if (result.trace.length > 0 && result.transport.name !== "dartc") {
         this.events.emit({
           type: "transport.fallback",
-          from: "webrtc",
+          from: "dartc",
           to: result.transport.name,
           reason: result.trace.join("; "),
         });
@@ -321,7 +321,7 @@ function saveConversation(config: PodConfig, messages: ChatMessage[]): void {
 }
 
 function conversationStorageKey(config: PodConfig): string {
-  const podId = config.transport.webrtc?.podId ?? config.name;
+  const podId = config.transport.dartc?.podId ?? config.transport.webrtc?.podId ?? config.name;
   return `gemmapod:${podId}:conversation:v1`;
 }
 

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ChatMessage, Transport } from "./types";
 import { FallbackTransport } from "./transports";
-import type { WebRtcConnectEvent, WebRtcConnectStage } from "./transports/webrtc";
+import type { DartcConnectEvent, DartcConnectStage } from "./transports/dartc";
 import type { GemmaPodRuntime } from "./runtime";
 
-const WEBRTC_STEPS: Array<{ stage: WebRtcConnectStage; label: string }> = [
-  { stage: "data-channel-open", label: "WebRTC data channel open" },
+const DARTC_STEPS: Array<{ stage: DartcConnectStage; label: string }> = [
+  { stage: "data-channel-open", label: "DARTC data channel open" },
   { stage: "dartc-origin-hello", label: "DARTC hello from origin" },
   { stage: "signed-frame-verified", label: "Signed frame verification" },
   { stage: "a2a-card-received", label: "A2A Agent Card exchange" },
@@ -24,12 +24,12 @@ export function ChatWidget({ runtime }: { runtime: GemmaPodRuntime }) {
   const transport = runtime.getTransport();
   const trace = runtime.transport.trace;
   const selectError = runtime.transport.error ?? null;
-  const webrtcEvents = runtime.transport.webrtcEvents;
+  const dartcEvents = runtime.transport.dartcEvents;
 
   useEffect(() => {
     const bump = () => setTransportVersion((version) => version + 1);
     const offs = [
-      runtime.events.on("transport.webrtc", bump),
+      runtime.events.on("transport.dartc", bump),
       runtime.events.on("transport.ready", bump),
       runtime.events.on("transport.updated", bump),
       runtime.events.on("runtime.error", bump),
@@ -95,8 +95,8 @@ export function ChatWidget({ runtime }: { runtime: GemmaPodRuntime }) {
         <TransportBadge transport={transport} trace={trace} error={selectError} />
       </header>
 
-      {!transport && !selectError && config.transport.webrtc && (
-        <RendezvousProgress events={webrtcEvents} />
+      {!transport && !selectError && (config.transport.dartc || config.transport.webrtc) && (
+        <RendezvousProgress events={dartcEvents} />
       )}
 
       {hardFail ? (
@@ -148,7 +148,7 @@ function OwnerUnavailable({ reason }: { reason?: string | null }) {
   );
 }
 
-function RendezvousProgress({ events }: { events: WebRtcConnectEvent[] }) {
+function RendezvousProgress({ events }: { events: DartcConnectEvent[] }) {
   const done = new Set(events.map((e) => e.stage));
   const latest = events.at(-1);
 
@@ -159,11 +159,11 @@ function RendezvousProgress({ events }: { events: WebRtcConnectEvent[] }) {
         <span style={S.rendezvousDetail}>{latest?.detail ?? "starting DARTC over WebRTC"}</span>
       </div>
       <div style={S.stepList}>
-        {WEBRTC_STEPS.map((step) => {
+        {DARTC_STEPS.map((step) => {
           const complete = done.has(step.stage);
           const active =
             latest?.stage === step.stage ||
-            (!complete && WEBRTC_STEPS.find((candidate) => !done.has(candidate.stage))?.stage === step.stage);
+            (!complete && DARTC_STEPS.find((candidate) => !done.has(candidate.stage))?.stage === step.stage);
           return (
             <div key={step.stage} style={S.stepRow}>
               <span

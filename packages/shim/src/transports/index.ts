@@ -1,6 +1,6 @@
 import type { PodConfig, Transport } from "../types";
 import { DirectTransport } from "./direct";
-import { WebRtcTransport, type WebRtcConnectObserver } from "./webrtc";
+import { DartcTransport, type DartcConnectObserver } from "./dartc";
 import { FallbackTransport } from "./fallback";
 
 export { FallbackTransport, FALLBACK_MODELS, fetchBrowserModels } from "./fallback";
@@ -14,10 +14,10 @@ export interface SelectResult {
 }
 
 export interface SelectTransportOptions {
-  onWebRtcEvent?: WebRtcConnectObserver;
+  onDartcEvent?: DartcConnectObserver;
 }
 
-// Tries WebRTC, then the in-browser fallback (returned unprepared — the host
+// Tries DARTC (WebRTC-based), then the in-browser fallback (returned unprepared — the host
 // must call `prepare()` on user click), then direct HTTP as the last resort
 // (mostly for local dev where the visitor is on the same LAN as Ollama).
 export async function selectTransport(
@@ -26,19 +26,20 @@ export async function selectTransport(
 ): Promise<SelectResult> {
   const trace: string[] = [];
 
-  if (config.transport.webrtc) {
+  const dartc = config.transport.dartc ?? config.transport.webrtc;
+  if (dartc) {
     try {
-      const t = new WebRtcTransport(
-        config.transport.webrtc.signalUrl,
-        config.transport.webrtc.podId,
+      const t = new DartcTransport(
+        dartc.signalUrl,
+        dartc.podId,
         config.conversationId,
         config.signedManifestB64,
-        options.onWebRtcEvent,
+        options.onDartcEvent,
       );
       await waitOpened(t);
       return { transport: t, trace };
     } catch (e) {
-      trace.push(`webrtc: ${(e as Error).message}`);
+      trace.push(`dartc: ${(e as Error).message}`);
     }
   }
 
@@ -58,7 +59,7 @@ export async function selectTransport(
   throw new Error(`no transport available — ${trace.join("; ") || "none configured"}`);
 }
 
-async function waitOpened(t: WebRtcTransport): Promise<void> {
+async function waitOpened(t: DartcTransport): Promise<void> {
   const opened = (t as unknown as { opened: Promise<void> }).opened;
   await opened;
 }

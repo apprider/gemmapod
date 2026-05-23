@@ -37,8 +37,8 @@ const DATA_CHANNEL_TIMEOUT_MS = 15_000;
 const DARTC_HELLO_TIMEOUT_MS = 10_000;
 const A2A_DISCOVERY_TIMEOUT_MS = 10_000;
 
-export type WebRtcConnectStage =
-  | "webrtc-offer"
+export type DartcConnectStage =
+  | "dartc-offer"
   | "ice-gathering"
   | "signaling"
   | "data-channel-open"
@@ -49,12 +49,12 @@ export type WebRtcConnectStage =
   | "a2a-card-received"
   | "ready";
 
-export interface WebRtcConnectEvent {
-  stage: WebRtcConnectStage;
+export interface DartcConnectEvent {
+  stage: DartcConnectStage;
   detail?: string;
 }
 
-export type WebRtcConnectObserver = (event: WebRtcConnectEvent) => void;
+export type DartcConnectObserver = (event: DartcConnectEvent) => void;
 export type DartcUiEventObserver = (event: DartcUiEvent) => void;
 export type A2AAgentCardObserver = (card: A2AAgentCard) => void;
 
@@ -68,8 +68,8 @@ interface SessionKey {
   secretKey: Uint8Array;
 }
 
-export class WebRtcTransport implements Transport {
-  readonly name = "webrtc";
+export class DartcTransport implements Transport {
+  readonly name = "dartc";
   private pc: RTCPeerConnection;
   private dc: RTCDataChannel;
   private pending = new Map<string, Pending>();
@@ -81,7 +81,7 @@ export class WebRtcTransport implements Transport {
   private readonly podId: string;
   private readonly conversationId?: string;
   private peerAgentCard?: A2AAgentCard;
-  private readonly observe?: WebRtcConnectObserver;
+  private readonly observe?: DartcConnectObserver;
   private readonly uiEventObservers = new Set<DartcUiEventObserver>();
   private readonly agentCardObservers = new Set<A2AAgentCardObserver>();
   private inboundFrames: Promise<void> = Promise.resolve();
@@ -101,7 +101,7 @@ export class WebRtcTransport implements Transport {
     podId: string,
     conversationId?: string,
     signedManifestB64?: string,
-    observe?: WebRtcConnectObserver,
+    observe?: DartcConnectObserver,
   ) {
     this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     this.dc = this.pc.createDataChannel("dartc.v0");
@@ -134,7 +134,7 @@ export class WebRtcTransport implements Transport {
   }
 
   private async handshake(signalUrl: string, podId: string): Promise<void> {
-    this.emit("webrtc-offer", "creating browser offer");
+    this.emit("dartc-offer", "creating browser offer");
     const sessionId = crypto.randomUUID();
     const ws = new WebSocket(toWsUrl(signalUrl));
     await new Promise<void>((resolve, reject) => {
@@ -460,7 +460,7 @@ export class WebRtcTransport implements Transport {
     );
   }
 
-  private emit(stage: WebRtcConnectStage, detail?: string): void {
+  private emit(stage: DartcConnectStage, detail?: string): void {
     this.observe?.({ stage, detail });
   }
 
