@@ -48,11 +48,13 @@ pub struct Manifest {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TransportSpec {
-    /// Ordered list of transports to try: e.g. ["webrtc", "fallback"].
+    /// Ordered list of transports to try: e.g. ["dartc", "fallback"].
+    /// Accepts the legacy token "webrtc" as an alias for "dartc".
     #[serde(default)]
     pub preferred: Vec<String>,
-    #[serde(default)]
-    pub webrtc: Option<WebRtcSpec>,
+    /// DARTC transport spec. Legacy `webrtc` key in CBOR/TOML deserializes here.
+    #[serde(default, alias = "webrtc")]
+    pub dartc: Option<DartcSpec>,
     #[serde(default)]
     pub direct: Option<DirectSpec>,
     #[serde(default)]
@@ -60,7 +62,7 @@ pub struct TransportSpec {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WebRtcSpec {
+pub struct DartcSpec {
     pub signal_url: String,
     pub pod_id: String,
 }

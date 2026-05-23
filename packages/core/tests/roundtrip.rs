@@ -124,3 +124,82 @@ fn arbitrary_bytes_can_be_signed_for_dartc() {
     tampered[10] ^= 0x01;
     assert!(verify_bytes(&tampered, &sig, &pk).is_err());
 }
+
+/// Old pods have `webrtc` baked into their signed CBOR. After the rename,
+/// the new deserializer must still accept that key and populate the renamed
+/// `dartc` field via `#[serde(alias = "webrtc")]`.
+#[test]
+fn old_webrtc_key_still_deserializes_into_dartc_field() {
+    use ciborium::value::Value as CborValue;
+    let (pk, sk) = generate_key();
+
+    // Build a manifest CBOR map with the OLD `webrtc` key by hand.
+    let webrtc_entry = CborValue::Map(vec![
+        (CborValue::Text("signal_url".into()), CborValue::Text("wss://example/signal".into())),
+        (CborValue::Text("pod_id".into()), CborValue::Text("legacy".into())),
+    ]);
+    let transport = CborValue::Map(vec![
+        (CborValue::Text("preferred".into()), CborValue::Array(vec![CborValue::Text("webrtc".into())])),
+        (CborValue::Text("webrtc".into()), webrtc_entry),
+    ]);
+    let manifest_cbor = CborValue::Map(vec![
+        (CborValue::Text("v".into()), CborValue::Integer(1.into())),
+        (CborValue::Text("id".into()), CborValue::Text("legacy".into())),
+        (CborValue::Text("name".into()), CborValue::Text("legacy".into())),
+        (CborValue::Text("persona".into()), CborValue::Text("x".into())),
+        (CborValue::Text("system_prompt".into()), CborValue::Text("x".into())),
+        (CborValue::Text("owner_pubkey".into()), CborValue::Text(pk.clone())),
+        (CborValue::Text("transport".into()), transport),
+        (CborValue::Text("tools".into()), CborValue::Array(vec![])),
+    ]);
+
+    let mut payload = Vec::new();
+    ciborium::ser::into_writer(&manifest_cbor, &mut payload).expect("encode legacy");
+
+    // Sign over those exact bytes via the public hex-keyed helper.
+    // sign_bytes returns raw signature bytes (Vec<u8>), not a hex string.
+    let sig_bytes = sign_bytes(&payload, &sk).expect("sign legacy payload");
+
+    // Wrap into SignedManifestWire shape (sig + payload) and decode via the public path.
+    let wire = CborValue::Map(vec![
+        (CborValue::Text("sig".into()), CborValue::Bytes(sig_bytes)),
+        (CborValue::Text("payload".into()), CborValue::Bytes(payload)),
+    ]);
+    let mut wire_bytes = Vec::new();
+    ciborium::ser::into_writer(&wire, &mut wire_bytes).expect("encode wire");
+
+    let recovered = verify(&wire_bytes).expect("legacy webrtc-keyed manifest must verify");
+    assert_eq!(recovered.id, "legacy");
+    let dartc = recovered.transport.dartc.expect("alias must route webrtc→dartc");
+    assert_eq!(dartc.signal_url, "wss://example/signal");
+}
+
+/// New pods are signed with `dartc` and must round-trip cleanly.
+#[test]
+fn new_dartc_key_roundtrips() {
+    let (pk, sk) = generate_key();
+    let manifest = Manifest {
+        v: 1,
+        id: "fresh".into(),
+        name: "fresh".into(),
+        persona: "x".into(),
+        system_prompt: "x".into(),
+        model: None,
+        owner_pubkey: pk,
+        transport: TransportSpec {
+            preferred: vec!["dartc".into()],
+            dartc: Some(gemmapod_core::DartcSpec {
+                signal_url: "wss://new/signal".into(),
+                pod_id: "fresh".into(),
+            }),
+            direct: None,
+            fallback: None,
+        },
+        tools: vec![],
+        events: None,
+    };
+    let bytes = sign(manifest, &sk).expect("sign");
+    let recovered = verify(&bytes).expect("verify");
+    let dartc = recovered.transport.dartc.expect("dartc field present");
+    assert_eq!(dartc.signal_url, "wss://new/signal");
+}

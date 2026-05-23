@@ -11,8 +11,8 @@ mod keys;
 
 pub use keys::{SigningKey, VerifyingKey};
 pub use manifest::{
-    Manifest, ManifestError, PodEventConfig, PodEventsConfig, SignedManifest, ToolSpec,
-    TransportSpec,
+    DartcSpec, Manifest, ManifestError, PodEventConfig, PodEventsConfig, SignedManifest,
+    ToolSpec, TransportSpec,
 };
 
 use serde::Serialize;
