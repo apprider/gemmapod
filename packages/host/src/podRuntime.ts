@@ -701,7 +701,7 @@ export class PodRuntime {
         }
       }
 
-      // Default companion/presentation events (backward compatible)
+      // Default companion event (backward compatible)
       await sendCompanionEvent(session, conversationId, runId, "companion.react", {
         mood: "thinking",
         stage: "center",
@@ -709,12 +709,8 @@ export class PodRuntime {
         text: prompt ? "I am shaping this into a quick view." : "I am checking with the owner origin.",
       });
 
-      await sendCompanionEvent(session, conversationId, runId, "presentation.show", {
-        title: prompt ? presentationTitle(prompt) : "Working on it",
-        body: "The origin is preparing a signed presentation event.",
-        items: ["Receiving the request", "Running Gemma", "Preparing the response"],
-        status: "working",
-      });
+      // Agent owns presentation generation via show_presentation tool.
+      // Host no longer auto-emit fallback slides; the agent decides when and what to show.
 
       await session.sendUiEvent({
         type: "TEXT_MESSAGE_START",
@@ -866,12 +862,8 @@ export class PodRuntime {
       }
 
       // ── UI: finalize ──
-      await sendCompanionEvent(session, conversationId, runId, "presentation.show", {
-        title: prompt ? presentationTitle(prompt) : "GemmaPod response",
-        body: summarySentence(assistantContent),
-        items: presentationItems(assistantContent),
-        status: "ready",
-      }, { stream: true, is_final: true });
+      // Agent owns presentation generation via show_presentation tool.
+      // Host no longer auto-emit final summary slide; the agent decides what, if anything, to show.
 
       await sendCompanionEvent(session, conversationId, runId, "companion.react", {
         mood: "presenting",
@@ -1084,34 +1076,6 @@ async function streamDelta(
 
 function latestUserPrompt(messages: Array<{ role: string; content: string }>): string {
   return [...messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
-}
-
-function presentationTitle(prompt: string): string {
-  const clean = prompt.replace(/\s+/g, " ").trim();
-  if (!clean) return "GemmaPod response";
-  return clean.length > 56 ? `${clean.slice(0, 53).trim()}...` : clean;
-}
-
-function summarySentence(content: string): string {
-  const clean = content.replace(/\s+/g, " ").trim();
-  if (!clean) return "The origin returned an empty response.";
-  const sentence = clean.match(/.*?[.!?](\s|$)/)?.[0]?.trim() ?? clean;
-  return sentence.length > 180 ? `${sentence.slice(0, 177).trim()}...` : sentence;
-}
-
-function presentationItems(content: string): string[] {
-  const bulletLines = content
-    .split("\n")
-    .map((line) => line.trim().replace(/^[-*•]\s+/, "").replace(/^\d+[.)]\s+/, ""))
-    .filter((line) => line.length > 0 && line.length <= 160);
-  const candidates = bulletLines.length >= 2
-    ? bulletLines
-    : content
-        .replace(/\s+/g, " ")
-        .split(/(?<=[.!?])\s+/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-  return candidates.slice(0, 4).map((item) => item.length > 140 ? `${item.slice(0, 137).trim()}...` : item);
 }
 
 function podEventsFromRaw(raw: Record<string, unknown> | undefined): PodEventsConfig | undefined {
