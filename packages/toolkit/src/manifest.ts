@@ -20,6 +20,8 @@ export interface Manifest {
 
 export interface TransportSpec {
   preferred: string[];
+  dartc?: { signal_url: string; pod_id: string };
+  /** @deprecated legacy key — kept for back-compat in the in-memory shape. */
   webrtc?: { signal_url: string; pod_id: string };
   direct?: { base_url: string };
   fallback?: { tier?: string };
@@ -50,6 +52,8 @@ interface RawPodToml {
   owner_pubkey?: string;
   transport?: {
     preferred?: string[];
+    dartc?: { signal_url?: string; pod_id?: string };
+    /** @deprecated legacy key — read as fallback. */
     webrtc?: { signal_url?: string; pod_id?: string };
     direct?: { base_url?: string };
     fallback?: { tier?: string };
@@ -62,15 +66,16 @@ export function fromToml(raw: RawPodToml, ownerPubkeyHex: string): Manifest {
   if (!raw.name) throw new Error("pod.toml: missing 'name'");
   if (!raw.system_prompt) throw new Error("pod.toml: missing 'system_prompt'");
   const transport: TransportSpec = {
-    preferred: raw.transport?.preferred ?? ["webrtc", "fallback"],
+    preferred: raw.transport?.preferred ?? ["dartc", "fallback"],
   };
-  if (raw.transport?.webrtc) {
-    if (!raw.transport.webrtc.signal_url || !raw.transport.webrtc.pod_id) {
-      throw new Error("pod.toml [transport.webrtc] requires signal_url and pod_id");
+  const rawDartc = raw.transport?.dartc ?? raw.transport?.webrtc;
+  if (rawDartc) {
+    if (!rawDartc.signal_url || !rawDartc.pod_id) {
+      throw new Error("pod.toml [transport.dartc] requires signal_url and pod_id");
     }
-    transport.webrtc = {
-      signal_url: raw.transport.webrtc.signal_url,
-      pod_id: raw.transport.webrtc.pod_id,
+    transport.dartc = {
+      signal_url: rawDartc.signal_url,
+      pod_id: rawDartc.pod_id,
     };
   }
   if (raw.transport?.direct) {

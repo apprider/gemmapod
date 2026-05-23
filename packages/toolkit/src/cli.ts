@@ -60,9 +60,9 @@ You are a helpful agent packaged as a gemmapod. Be concise and safe.
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "https://signal.gemmapod.com/signal"
 pod_id = "my-agent"
 
@@ -98,7 +98,7 @@ const INIT_EMBED_HTML = `<!doctype html>
       systemPrompt: "You are a helpful agent packaged as a gemmapod. Be concise and safe.",
       model: "gemma4:e4b",
       transport: {
-        webrtc: { signalUrl: "https://signal.gemmapod.com/signal", podId: "my-agent" },
+        dartc: { signalUrl: "https://signal.gemmapod.com/signal", podId: "my-agent" },
         fallback: { tier: "e2b" },
       },
     });
@@ -134,15 +134,20 @@ async function cmdInit(opts: { dir: string }): Promise<void> {
 const DUMMY_OWNER_PUBKEY = "0".repeat(64);
 
 function doctorPreferred(raw: RawPodTomlForDoctor, issues: string[]): void {
-  const pref = raw.transport?.preferred ?? ["webrtc", "fallback"];
+  const pref = raw.transport?.preferred ?? ["dartc", "fallback"];
   const have = new Set<string>();
-  if (raw.transport?.webrtc?.signal_url && raw.transport?.webrtc?.pod_id) have.add("webrtc");
+  if (raw.transport?.dartc?.signal_url && raw.transport?.dartc?.pod_id) have.add("dartc");
+  // Legacy: pod.tomls written before the rename still validate.
+  if (raw.transport?.webrtc?.signal_url && raw.transport?.webrtc?.pod_id) {
+    have.add("dartc");
+    have.add("webrtc");
+  }
   if (raw.transport?.direct?.base_url) have.add("direct");
   if (raw.transport?.fallback) have.add("fallback");
   for (const p of pref) {
     if (!have.has(p)) issues.push(`transport.preferred lists "${p}" but [transport.${p}] is missing or incomplete`);
   }
-  if (have.size === 0) issues.push("no transport configured — add at least one of [transport.webrtc], [transport.fallback], [transport.direct]");
+  if (have.size === 0) issues.push("no transport configured — add at least one of [transport.dartc], [transport.fallback], [transport.direct]");
 }
 
 interface RawPodTomlForDoctor {
@@ -151,6 +156,8 @@ interface RawPodTomlForDoctor {
   model?: string;
   transport?: {
     preferred?: string[];
+    dartc?: { signal_url?: string; pod_id?: string };
+    /** @deprecated legacy key. */
     webrtc?: { signal_url?: string; pod_id?: string };
     direct?: { base_url?: string };
     fallback?: { tier?: string };
