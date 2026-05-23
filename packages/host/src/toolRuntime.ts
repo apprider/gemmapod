@@ -25,6 +25,8 @@ export interface VerifiedPodManifest {
   model: string;
   owner_pubkey: string;
   transport?: {
+    dartc?: { pod_id?: string };
+    /** @deprecated legacy; signed CBOR from old pods may surface as this key. */
     webrtc?: { pod_id?: string };
   };
   tools?: ManifestTool[];
@@ -145,7 +147,8 @@ export function buildToolRuntime(
   }
 
   const manifest = loadCore().GemmaPodCore.verifyManifest(b64ToBytes(signedManifestB64));
-  const manifestPodId = manifest.transport?.webrtc?.pod_id ?? manifest.id;
+  const manifestPodId =
+    manifest.transport?.dartc?.pod_id ?? manifest.transport?.webrtc?.pod_id ?? manifest.id;
   if (manifest.id !== expectedPodId && manifestPodId !== expectedPodId) {
     throw new Error(`signed manifest pod mismatch: expected ${expectedPodId}`);
   }
