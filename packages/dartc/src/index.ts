@@ -235,6 +235,8 @@ export interface GemmaPodPodExtension {
   owner_pubkey: string;
   transport: {
     preferred: string[];
+    dartc?: { signal_url: string; pod_id: string };
+    /** @deprecated since 0.4.0 — use `dartc`. Old pod blobs may still serialize this key. */
     webrtc?: { signal_url: string; pod_id: string };
     fallback?: { tier?: string };
   };
@@ -308,7 +310,7 @@ export function agentCardFromManifest(
         name: "GemmaPod chat",
         description:
           "Accepts signed chat requests and returns streamed Gemma 4 model responses over DARTC.",
-        tags: ["gemmapod", "dartc", "webrtc", "gemma", "gemma4"],
+        tags: ["gemmapod", "dartc", "gemma", "gemma4"],
       },
       ...(manifest.tools ?? []).map((tool) => ({
         id: `tool:${tool.name}`,
@@ -354,7 +356,7 @@ export function visitorAgentCard(): A2AAgentCard {
         name: "GemmaPod chat client",
         description:
           "Sends signed chat requests and receives streamed Gemma 4 responses over DARTC.",
-        tags: ["dartc", "webrtc", "browser", "gemma4"],
+        tags: ["dartc", "browser", "gemma4"],
       },
     ],
     extensions: [
