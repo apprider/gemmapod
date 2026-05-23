@@ -20,9 +20,9 @@ the visitor can email, embed, or deploy you. Be friendly and concise.
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "ws://localhost:8080/signal"
 pod_id = "hello-pod"
 

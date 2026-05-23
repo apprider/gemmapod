@@ -18,9 +18,9 @@ get sent.
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "ws://localhost:8080/signal"
 pod_id = "minimal-origin"
 

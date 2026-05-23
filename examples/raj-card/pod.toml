@@ -99,9 +99,9 @@ expression = "happy"
 text = "I sent the answer and the page updated from events."
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "https://signal.gemmapod.com/signal"
 pod_id = "raj-card"
 

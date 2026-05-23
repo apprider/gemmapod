@@ -22,9 +22,9 @@ Use them proactively to make every response feel alive and interactive.
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "https://signal.gemmapod.com/signal"
 pod_id = "eventful-pod"
 
