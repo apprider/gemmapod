@@ -104,7 +104,7 @@ export interface PodRuntimeConfig {
   model: string;
 }
 
-export type PodStatus = "starting" | "running" | "error" | "stopped";
+export type PodStatus = "starting" | "running" | "error" | "stopped" | "paused";
 
 export interface PeerSession {
   peerId: string;
@@ -140,6 +140,8 @@ export class PodRuntime {
     this.podDir = config.podDir;
     this.config = config;
     this.adapter = adapter;
+    // Expose pod directory to tools that read sidecar files (e.g. contacts.json)
+    process.env.GEMMAPOD_POD_DIR = config.podDir;
   }
 
   get status(): PodStatus { return this._status; }
@@ -254,6 +256,64 @@ export class PodRuntime {
       message: `pod ${this.podId} stopped`,
       timestamp: Date.now(),
     });
+  }
+
+  async pause(): Promise<void> {
+    if (this._status !== "running") return;
+    this.stopping = true;
+
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
+    // Abort in-flight Ollama requests.
+    for (const ctrl of this.inflightChats) {
+      try { ctrl.abort(); } catch { /* ignore */ }
+    }
+    this.inflightChats.clear();
+
+    // Tear down peer connections.
+    for (const [sid, pc] of this.activePeers) {
+      try { pc.close(); } catch { /* ignore */ }
+      this.emitPodEvent({
+        id: nextId(),
+        type: "peer_left",
+        message: `peer ${sid.slice(0, 8)} disconnected`,
+        timestamp: Date.now(),
+        metadata: { sessionId: sid },
+      });
+    }
+    this.activePeers.clear();
+    this.pendingCandidatesBySession.clear();
+
+    // Close signaling WSS.
+    if (this.ws) {
+      try { this.ws.close(); } catch { /* ignore */ }
+      this.ws = null;
+      this.emitPodEvent({
+        id: nextId(),
+        type: "signal_disconnected",
+        message: `signaling closed for pod ${this.podId}`,
+        timestamp: Date.now(),
+      });
+    }
+
+    this._status = "paused";
+    this._peers.clear();
+    this.emitPodEvent({
+      id: nextId(),
+      type: "pod_paused",
+      message: `pod ${this.podId} paused`,
+      timestamp: Date.now(),
+    });
+  }
+
+  async resume(): Promise<void> {
+    if (this._status !== "paused") return;
+    // start() handles the status transitions and signaling reconnect
+    this.stopping = false;
+    await this.start();
   }
 
   // ── signaling ───────────────────────────────────────────────────────────
@@ -640,6 +700,26 @@ export class PodRuntime {
   }
 
   // ── chat proxy ──────────────────────────────────────────────────────────
+
+  /**
+   * Ingest a chat message from the dashboard (HTTP → internal mock session).
+   * Creates a local in-process DARTC session with no-op send functions so the
+   * response flows entirely through emitConversationEvent → EventBus → dashboard SSE.
+   */
+  async ingestChatMessage(message: string, peerId: string = "dashboard"): Promise<void> {
+    const key = this.generateSessionKey();
+    const session: DartcPeerSession = {
+      originKey: key,
+      sendDartc: async () => {},  // no-op for dashboard chat
+      sendUiEvent: async () => {}, // no-op for dashboard chat
+    };
+    const req: GemmaPodChatRequest = {
+      request_id: `dashboard-${nextId()}`,
+      messages: [{ role: "user", content: message }],
+      conversation_id: peerId,
+    };
+    await this.routeChatToOllama(req, session);
+  }
 
   private async routeChatToOllama(req: GemmaPodChatRequest, session: DartcPeerSession): Promise<void> {
     const toolRuntime = buildToolRuntime(req.signedManifestB64, this.podId);

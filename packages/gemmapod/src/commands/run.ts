@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { select, intro, log, outro, isCancel, cancel } from "@clack/prompts";
 import { findLiveHost } from "../lib/discovery.js";
 import { HostClient } from "../lib/hostClient.js";
-import { resolveProviderNonInteractive } from "../lib/providerSelect.js";
+import { resolveProviderNonInteractive, selectProvider } from "../lib/providerSelect.js";
 import { resolveAgent, touchAgent, listAgents, type SavedAgent } from "../lib/agentRegistry.js";
 
 export interface RunOptions {
@@ -91,15 +91,16 @@ export async function runCommand(opts: RunOptions): Promise<void> {
   intro("gemmapod run");
   const podDir = await resolvePodInput(opts.podPathOrToml);
 
-  // Resolve provider/model
-  const provider = opts.model || opts.providerUrl
+  // Resolve provider/model — interactive in TTY, non-interactive in CI
+  const isExplicit = !!(opts.model || opts.providerUrl || opts.apiKey);
+  const provider = isExplicit || !process.stdout.isTTY
     ? resolveProviderNonInteractive({
         podModel: opts.model,
         providerUrl: opts.providerUrl,
         apiKey: opts.apiKey,
       })
-    : undefined;
-  const model = opts.model ?? provider?.model;
+    : await selectProvider({});
+  const model = opts.model ?? provider.model;
 
   const existing = await findLiveHost();
   if (existing) {

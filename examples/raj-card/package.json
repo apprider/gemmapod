@@ -1,6 +1,7 @@
 {
+  "email": "raj.design@gmail.com",
   "name": "@gemmapod/example-raj-card",
   "version": "0.0.0",
-  "private": true,
+  "private": "true",
   "description": "Reference pod manifest — the gemmapod.com explainer / Raj's business card."
 }

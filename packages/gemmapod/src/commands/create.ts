@@ -167,6 +167,22 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
     // Write .gitignore
     await writeFile(path.join(dir, ".gitignore"), "# Owner signing keys — never commit\n*.key\nowner.key\n");
 
+    // Write contacts.json template (silent, no prompt) if share_contact tool is enabled
+    if (tools.includes("share_contact")) {
+      const contactsContent = JSON.stringify(
+        {
+          email: "",
+          github: "",
+          linkedin: "",
+          website: "",
+          phone: "",
+        },
+        null,
+        2,
+      );
+      await writeFile(path.join(dir, "contacts.json"), contactsContent + "\n");
+    }
+
     // Keygen
     const keyPath = path.join(dir, "owner.key");
     await keygenToFile(keyPath);

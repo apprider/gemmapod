@@ -69,16 +69,36 @@ const require = createRequire(import.meta.url);
 
 const localTools: Record<string, LocalTool> = {
   share_contact: {
-    description: "Share Raj's public contact links.",
+    description: "Share the pod owner's public contact links.",
     execute: () => {
-      if (process.env.GEMMAPOD_CONTACT_JSON) {
-        return JSON.parse(process.env.GEMMAPOD_CONTACT_JSON);
+      const podDir = process.env.GEMMAPOD_POD_DIR;
+      if (podDir) {
+        try {
+          const { readFileSync } = require("node:fs");
+          const path = require("node:path");
+          const contactsPath = path.join(podDir, "contacts.json");
+          const content = readFileSync(contactsPath, "utf8");
+          const data = JSON.parse(content);
+          const result: Record<string, string> = {};
+          for (const [key, value] of Object.entries(data)) {
+            if (value && typeof value === "string" && value.trim()) {
+              result[key] = value.trim();
+            }
+          }
+          if (Object.keys(result).length > 0) {
+            return result;
+          }
+        } catch {
+          // contacts.json doesn't exist or can't be read
+        }
       }
-      return {
-        email: "raj.design@gmail.com",
-        github: "https://github.com/apprider",
-        project: "https://gemmapod.com",
-      };
+      // Fallback: env var (legacy)
+      if (process.env.GEMMAPOD_CONTACT_JSON) {
+        try {
+          return JSON.parse(process.env.GEMMAPOD_CONTACT_JSON);
+        } catch { /* */ }
+      }
+      return { configured: false };
     },
   },
   show_project: {

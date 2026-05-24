@@ -8,6 +8,7 @@ import { stopCommand } from "./commands/stop.js";
 import { logsCommand } from "./commands/logs.js";
 import { startCommand } from "./commands/start.js";
 import { statusCommand } from "./commands/status.js";
+import { dashboardCommand } from "./commands/dashboard.js";
 import { linkCommand, unlinkCommand } from "./commands/link.js";
 
 function fail(e: Error): never {
@@ -100,6 +101,12 @@ program
   .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; empty?: boolean; uiDir?: string; port?: number; providerUrl?: string; apiKey?: string }) =>
     startCommand(opts),
   );
+
+program
+  .command("dashboard")
+  .alias("dash")
+  .description("Open the local dashboard in your browser.")
+  .action(() => dashboardCommand().catch(fail));
 
 program
   .command("status")

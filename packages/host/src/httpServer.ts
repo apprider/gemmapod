@@ -4,7 +4,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { serve } from "@hono/node-server";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile, readdir } from "node:fs/promises";
 import { parse as parseToml } from "smol-toml";
 import { tokenAuth, isLoopbackRequest } from "./auth.js";
 import type { Context } from "hono";
@@ -170,6 +170,20 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
     return c.json({ ok: true });
   });
 
+  app.post("/api/v1/pods/:id/pause", async (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    await pod.pause();
+    return c.json({ ok: true, status: "paused" });
+  });
+
+  app.post("/api/v1/pods/:id/resume", async (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    await pod.resume();
+    return c.json({ ok: true, status: "running" });
+  });
+
   app.post("/api/v1/pods/:id/restart", async (c) => {
     const id = c.req.param("id");
     const pod = cfg.registry.get(id);
@@ -193,6 +207,74 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
     const peerId = c.req.param("peerId");
     const conv = cfg.conversations.get(pod.podId, peerId);
     return c.json({ messages: conv?.messages ?? [], updatedAt: conv?.updatedAt ?? null });
+  });
+
+  // ─ Sidecar data sources ─
+  app.get("/api/v1/pods/:id/data", async (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    const dir = pod.podDir;
+    try {
+      const entries = await readdir(dir);
+      const sidecars = entries.filter((e) => e.endsWith(".json") && e !== "pod.toml").map((e) => ({
+        filename: e,
+        path: path.join(dir, e),
+      }));
+      return c.json({ sidecars });
+    } catch {
+      return c.json({ sidecars: [] });
+    }
+  });
+
+  app.get("/api/v1/pods/:id/data/:filename", async (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    const filename = c.req.param("filename");
+    // Prevent path traversal
+    if (filename.includes("..") || filename.includes("/")) {
+      return c.json({ error: "invalid filename" }, 400);
+    }
+    const filePath = path.join(pod.podDir, filename);
+    try {
+      const content = await readFile(filePath, "utf8");
+      const parsed = JSON.parse(content);
+      return c.json({ filename, content: parsed });
+    } catch {
+      return c.json({ error: "file not found or invalid" }, 404);
+    }
+  });
+
+  app.put("/api/v1/pods/:id/data/:filename", async (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    const filename = c.req.param("filename");
+    if (filename.includes("..") || filename.includes("/")) {
+      return c.json({ error: "invalid filename" }, 400);
+    }
+    const body = await c.req.json<{ content: Record<string, unknown> }>();
+    if (!body.content || typeof body.content !== "object") {
+      return c.json({ error: "content required" }, 400);
+    }
+    const filePath = path.join(pod.podDir, filename);
+    try {
+      await writeFile(filePath, JSON.stringify(body.content, null, 2) + "\n");
+      return c.json({ ok: true, filename });
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 500);
+    }
+  });
+
+  // ─ Dashboard chat ─
+  app.post("/api/v1/pods/:id/chat", async (c) => {
+    const pod = cfg.registry.get(c.req.param("id"));
+    if (!pod) return c.json({ error: "not found" }, 404);
+    const body = await c.req.json<{ message?: string; peerId?: string }>();
+    if (!body.message?.trim()) return c.json({ error: "message required" }, 400);
+    // Fire-and-forget: response flows via SSE event stream
+    pod.ingestChatMessage(body.message.trim(), body.peerId ?? "dashboard").catch((e) => {
+      console.error(`[host] dashboard chat error for pod ${pod.podId}:`, e);
+    });
+    return c.json({ ok: true });
   });
 
   app.get("/api/v1/pods/:id/peers/:peerId/events/stream", (c) =>

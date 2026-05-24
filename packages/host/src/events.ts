@@ -12,6 +12,7 @@ export interface PodLifecycleEvent {
     | "pod_starting"
     | "pod_running"
     | "pod_stopped"
+    | "pod_paused"
     | "signal_connected"
     | "signal_disconnected"
     | "peer_joined"

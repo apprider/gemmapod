@@ -97,10 +97,11 @@
       background: none;
       width: 100%;
       text-align: left;
+      font-family: inherit;
     }
     .nav-item:hover { background: var(--surface-hover); color: var(--text); }
     .nav-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
-    .nav-icon { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+    .nav-icon { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
     .sidebar-footer {
       padding: 12px 16px;
       border-top: 1px solid var(--border);
@@ -108,7 +109,7 @@
       color: var(--text-dim);
     }
 
-    /* Main Content */
+    /* Main */
     .main {
       flex: 1;
       display: flex;
@@ -125,14 +126,16 @@
       padding: 0 20px;
       background: var(--surface);
       flex-shrink: 0;
+      gap: 12px;
     }
-    .topbar-title { font-weight: 600; font-size: 14px; }
+    .topbar-title { font-weight: 600; font-size: 14px; white-space: nowrap; }
     .topbar-status {
       display: flex;
       align-items: center;
       gap: 12px;
       font-size: 12px;
       color: var(--text-muted);
+      flex-shrink: 0;
     }
     .status-badge {
       padding: 2px 8px;
@@ -144,7 +147,6 @@
     .status-badge.running { background: var(--accent-bg); color: var(--accent); }
     .status-badge.idle { background: rgba(136, 136, 136, 0.1); color: var(--text-muted); }
     .status-badge.error { background: var(--error-bg); color: var(--error); }
-
     .quit-btn {
       background: transparent;
       border: 1px solid var(--border-light);
@@ -158,42 +160,6 @@
     }
     .quit-btn:hover { background: var(--error-bg); color: var(--error); border-color: var(--error); }
 
-    .modal-overlay {
-      position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      display: none;
-      align-items: center; justify-content: center;
-      z-index: 1000;
-    }
-    .modal-overlay.active { display: flex; }
-    .modal {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius);
-      padding: 20px;
-      width: 320px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    }
-    .modal-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
-    .modal-body { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .modal-btn {
-      background: transparent; border: 1px solid var(--border-light);
-      color: var(--text); padding: 6px 12px; border-radius: var(--radius-sm);
-      font-size: 12px; cursor: pointer; font-family: inherit;
-    }
-    .modal-btn.danger { background: var(--error); border-color: var(--error); color: white; }
-    .modal-btn:hover { background: var(--surface-hover); }
-    .modal-btn.danger:hover { background: #dc2626; }
-
-    .farewell {
-      position: fixed; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: var(--bg); color: var(--text-muted);
-      font-size: 14px; flex-direction: column; gap: 8px;
-    }
-    .farewell strong { color: var(--text); font-size: 16px; }
-
     .content {
       flex: 1;
       overflow-y: auto;
@@ -201,6 +167,15 @@
     }
     .page { display: none; }
     .page.active { display: block; }
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .page-title { font-size: 18px; font-weight: 700; }
+    .page-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     /* Cards */
     .card {
@@ -215,17 +190,10 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
+      gap: 8px;
     }
-    .card-title {
-      font-weight: 600;
-      font-size: 13px;
-      color: var(--text);
-    }
-    .card-subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
+    .card-title { font-weight: 600; font-size: 13px; color: var(--text); }
+    .card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     /* Stats Grid */
     .stats-grid {
@@ -240,20 +208,10 @@
       border-radius: var(--radius);
       padding: 14px 16px;
     }
-    .stat-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 6px;
-    }
-    .stat-value {
-      font-size: 22px;
-      font-weight: 600;
-      color: var(--text);
-    }
+    .stat-value { font-size: 22px; font-weight: 600; color: var(--text); margin-top: 4px; }
     .stat-value.accent { color: var(--accent); }
     .stat-value.error { color: var(--error); }
+    .stat-value.warn { color: var(--warning); }
 
     /* Tables */
     .table-wrap {
@@ -283,6 +241,8 @@
     tr:hover td { background: var(--surface-hover); }
     td { color: var(--text); }
     td.muted { color: var(--text-muted); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: var(--accent-bg); }
 
     /* Buttons */
     .btn {
@@ -297,6 +257,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      font-family: inherit;
     }
     .btn:hover { background: var(--surface-hover); border-color: var(--border-light); }
     .btn-primary {
@@ -316,22 +277,9 @@
 
     /* Forms */
     .form-group { margin-bottom: 14px; }
-    .form-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 500;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-    .form-hint {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-    input[type="text"],
-    input[type="url"],
-    select,
-    textarea {
+    .form-label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+    .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    input[type="text"], input[type="url"], select, textarea {
       width: 100%;
       padding: 8px 12px;
       border-radius: var(--radius-sm);
@@ -346,43 +294,8 @@
     textarea { min-height: 120px; resize: vertical; }
     select { cursor: pointer; }
 
-    /* Template Cards */
-    .template-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .template-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .template-card:hover { border-color: var(--border-light); background: var(--surface-hover); }
-    .template-card.selected {
-      border-color: var(--accent);
-      background: var(--accent-bg);
-    }
-    .template-card h4 {
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-    .template-card p {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    /* Messages / Events */
-    .messages {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    /* Messages */
+    .messages { display: flex; flex-direction: column; gap: 10px; }
     .message {
       max-width: 90%;
       padding: 10px 14px;
@@ -397,59 +310,38 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .message.user {
-      align-self: flex-end;
-      background: var(--user-bg);
-      border-color: rgba(139, 92, 246, 0.2);
-    }
-    .message.assistant {
-      align-self: flex-start;
-      background: var(--assistant-bg);
-      border-color: rgba(74, 222, 128, 0.15);
-    }
-    .message.tool_call {
-      align-self: flex-start;
-      background: var(--tool-bg);
-      border-color: rgba(245, 158, 11, 0.15);
-      font-family: monospace;
-      font-size: 12px;
-    }
-    .message.tool_result {
-      align-self: flex-start;
-      background: var(--info-bg);
-      border-color: rgba(59, 130, 246, 0.15);
-      font-family: monospace;
-      font-size: 12px;
-    }
-    .message.error {
-      align-self: flex-start;
-      background: var(--error-bg);
-      border-color: rgba(239, 68, 68, 0.15);
-      color: var(--error);
-    }
-    .message.system {
-      align-self: center;
-      background: var(--surface-hover);
-      border-color: var(--border);
-      color: var(--text-muted);
-      font-size: 11px;
-      padding: 6px 12px;
-    }
-    .message-label {
-      text-transform: uppercase;
-      font-size: 9px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      margin-bottom: 4px;
-    }
+    .message.user { align-self: flex-end; background: var(--user-bg); border-color: rgba(139, 92, 246, 0.2); }
+    .message.assistant { align-self: flex-start; background: var(--assistant-bg); border-color: rgba(74, 222, 128, 0.15); }
+    .message.tool_call { align-self: flex-start; background: var(--tool-bg); border-color: rgba(245, 158, 11, 0.15); font-size: 12px; }
+    .message.tool_result { align-self: flex-start; background: var(--info-bg); border-color: rgba(59, 130, 246, 0.15); font-size: 12px; }
+    .message.error { align-self: flex-start; background: var(--error-bg); border-color: rgba(239, 68, 68, 0.15); color: var(--error); }
+    .message.system { align-self: center; background: var(--surface-hover); border-color: var(--border); color: var(--text-muted); font-size: 11px; padding: 6px 12px; }
+    .message-label { text-transform: uppercase; font-size: 9px; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 4px; }
     .message.user .message-label { color: var(--user); }
     .message.assistant .message-label { color: var(--assistant); }
     .message.tool_call .message-label { color: var(--tool); }
     .message.tool_result .message-label { color: var(--info); }
-    .message-meta {
-      font-size: 10px;
-      color: var(--text-dim);
-      margin-top: 4px;
+    .message-meta { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
+    .message-content { white-space: pre-wrap; }
+    .typing-indicator {
+      align-self: flex-start;
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: var(--surface-hover);
+      border-radius: var(--radius);
+    }
+    .typing-indicator span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: typing 1.4s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+      30% { opacity: 1; transform: translateY(-4px); }
     }
 
     .chat-input-area {
@@ -470,12 +362,9 @@
       outline: none;
     }
     .chat-input-area input:focus { border-color: var(--accent); }
+    .chat-input-area input:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    .empty-state {
-      text-align: center;
-      padding: 40px;
-      color: var(--text-muted);
-    }
+    .empty-state { text-align: center; padding: 40px; color: var(--text-muted); }
     .empty-state h3 { margin-bottom: 8px; color: var(--text); font-size: 14px; }
 
     .badge {
@@ -488,27 +377,34 @@
     .badge.success { background: var(--accent-bg); color: var(--accent); }
     .badge.error { background: var(--error-bg); color: var(--error); }
     .badge.warn { background: var(--warning-bg); color: var(--warning); }
+    .badge.info { background: var(--info-bg); color: var(--info); }
 
     .two-col {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
-    @media (max-width: 900px) {
-      .two-col { grid-template-columns: 1fr; }
-      .sidebar { display: none; }
-      .mobile-nav {
-        display: flex !important;
-        padding: 8px;
-        gap: 4px;
-        overflow-x: auto;
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
-      }
+    .three-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
     }
-    .mobile-nav { display: none; }
+    @media (max-width: 900px) {
+      .two-col, .three-col { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .mobile-nav { display: flex !important; }
+    }
+    .mobile-nav {
+      display: none;
+      padding: 8px;
+      gap: 4px;
+      overflow-x: auto;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
     .mobile-nav .nav-item { width: auto; white-space: nowrap; }
 
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 20px;
@@ -519,9 +415,10 @@
       border: 1px solid var(--border);
       color: var(--text);
       font-size: 13px;
-      z-index: 100;
+      z-index: 200;
       animation: slideUp 0.3s ease;
       max-width: 400px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
     }
     .toast.success { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
     .toast.error { border-color: var(--error); background: var(--error-bg); color: var(--error); }
@@ -529,13 +426,153 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center; justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      width: 90%;
+      max-width: 680px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--surface-elevated);
+      z-index: 1;
+    }
+    .modal-title { font-size: 15px; font-weight: 600; }
+    .modal-close {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 18px; cursor: pointer; padding: 4px; font-family: inherit;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-body { padding: 20px; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab {
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: none;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+      font-family: inherit;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Info rows */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: var(--text-muted); }
+    .info-value { font-weight: 500; text-align: right; max-width: 60%; word-break: break-word; }
+
+    /* Conversation item */
+    .conv-item {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-bottom: 6px;
+    }
+    .conv-item:hover { background: var(--surface-hover); border-color: var(--border-light); }
+    .conv-item.active { border-color: var(--accent); background: var(--accent-bg); }
+    .conv-item-header { display: flex; justify-content: space-between; align-items: center; }
+    .conv-item-title { font-weight: 500; font-size: 12px; }
+    .conv-item-meta { font-size: 11px; color: var(--text-muted); }
+
+    /* Data editor */
+    .data-field {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .data-field input { flex: 1; }
+    .data-field .field-label { font-size: 11px; color: var(--text-muted); width: 80px; flex-shrink: 0; text-transform: capitalize; }
+
+    /* Template Cards */
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .template-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .template-card:hover { border-color: var(--border-light); background: var(--surface-hover); }
+    .template-card.selected { border-color: var(--accent); background: var(--accent-bg); }
+    .template-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .template-card p { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+    .pod-select {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+      min-width: 150px;
+    }
+    .pod-select:focus { border-color: var(--accent); }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 600px) { .info-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <!-- Mobile Nav -->
   <div class="mobile-nav" id="mobileNav"></div>
-
-  <!-- Sidebar -->
   <aside class="sidebar">
     <div class="sidebar-header">
       <div class="logo">
@@ -549,11 +586,9 @@
         <span style="width:6px;height:6px;border-radius:50%;background:var(--text-dim);" id="connDot"></span>
         <span id="connText">Connecting...</span>
       </div>
-      <div id="footerVersion">v0.2.1</div>
+      <div id="footerVersion">v0.5.0</div>
     </div>
   </aside>
-
-  <!-- Main -->
   <div class="main">
     <div class="topbar">
       <span class="topbar-title" id="pageTitle">Overview</span>
@@ -561,171 +596,101 @@
         <span id="topbarPod">-</span>
         <span id="topbarModel" style="color:var(--text-dim);">-</span>
         <span id="statusBadge" class="status-badge idle">Idle</span>
-        <button class="quit-btn" id="quitBtn" onclick="openQuitModal()">Quit GemmaPod</button>
+        <button class="quit-btn" onclick="confirmQuit()">Shutdown</button>
       </div>
     </div>
-
-    <div class="content">
-      <!-- Overview Page -->
+    <div class="content" id="mainContent">
+      <!-- ====== OVERVIEW ====== -->
       <div class="page active" id="page-overview">
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-label">Active Peers</div>
-            <div class="stat-value" id="statPeers">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Total Messages</div>
-            <div class="stat-value accent" id="statMessages">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Local Pods</div>
-            <div class="stat-value" id="statPods">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Ollama</div>
-            <div class="stat-value" id="statOllama">-</div>
-          </div>
-        </div>
-
+        <div class="page-header"><div><div class="page-title">Overview</div><div class="page-subtitle">Dashboard at a glance</div></div></div>
+        <div class="stats-grid" id="overviewStats"></div>
         <div class="two-col">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <div class="card-title">Pod Info</div>
-                <div class="card-subtitle">Current running pod configuration</div>
-              </div>
-            </div>
-            <div style="display:grid;gap:8px;">
-              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
-                <span style="color:var(--text-muted);">Pod ID</span>
-                <span id="infoPodId" style="font-weight:500;">-</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
-                <span style="color:var(--text-muted);">Model</span>
-                <span id="infoModel" style="font-weight:500;">-</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
-                <span style="color:var(--text-muted);">Ollama URL</span>
-                <span id="infoOllama" style="font-weight:500;">-</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;padding:6px 0;">
-                <span style="color:var(--text-muted);">Signal URL</span>
-                <span id="infoSignal" style="font-weight:500;">-</span>
-              </div>
-            </div>
+          <div class="card"><div class="card-header"><div><div class="card-title">Host Info</div><div class="card-subtitle">Runtime configuration</div></div></div>
+            <div id="hostInfo"></div>
           </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <div class="card-title">Ollama Status</div>
-                <div class="card-subtitle">Available models on local Ollama</div>
-              </div>
-            </div>
-            <div id="ollamaModels" style="display:flex;flex-wrap:wrap;gap:6px;">
-              <span style="color:var(--text-muted);font-size:12px;">Checking...</span>
-            </div>
+          <div class="card"><div class="card-header"><div><div class="card-title">Ollama Status</div><div class="card-subtitle">Available models</div></div></div>
+            <div id="ollamaModels" style="display:flex;flex-wrap:wrap;gap:6px;"><span style="color:var(--text-muted);font-size:12px;">Checking...</span></div>
           </div>
         </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Recent Events</div>
-              <div class="card-subtitle">Latest activity from the daemon</div>
-            </div>
-            <button class="btn btn-sm" onclick="clearEvents()">Clear</button>
-          </div>
-          <div class="messages" id="overviewEvents" style="max-height:320px;overflow-y:auto;">
-            <div class="empty-state">
-              <h3>No events yet</h3>
-              <p>Events will appear here when visitors chat with your pod.</p>
-            </div>
-          </div>
+        <div class="card"><div class="card-header"><div><div class="card-title">Live Events</div><div class="card-subtitle">Real-time activity stream</div></div><button class="btn btn-sm" onclick="clearEvents()">Clear</button></div>
+          <div class="messages" id="overviewEvents" style="max-height:300px;overflow-y:auto;"><div class="empty-state"><h3>Waiting for events...</h3></div></div>
         </div>
       </div>
 
-      <!-- Pods Page -->
+      <!-- ====== PODS ====== -->
       <div class="page" id="page-pods">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Local Pods</div>
-              <div class="card-subtitle">Pod directories found in the current working directory</div>
-            </div>
-            <button class="btn btn-sm" onclick="refreshPods()">Refresh</button>
+        <div class="page-header"><div><div class="page-title">Pods</div><div class="page-subtitle">Manage your running pods</div></div>
+          <button class="btn btn-sm" onclick="refreshPods()">Refresh</button>
+        </div>
+        <div class="card"><div class="table-wrap"><table><thead><tr>
+          <th>Name</th><th>ID</th><th>Model</th><th>Signal</th><th>Status</th><th>Peers</th><th style="text-align:right;">Actions</th>
+        </tr></thead><tbody id="podsTable"></tbody></table></div></div>
+      </div>
+
+      <!-- ====== CHAT ====== -->
+      <div class="page" id="page-chat">
+        <div class="page-header"><div><div class="page-title">Chat</div><div class="page-subtitle">Talk to your pods</div></div>
+          <select class="pod-select" id="chatPodSelect" onchange="switchChatPod()"><option value="">— Select a pod —</option></select>
+        </div>
+        <div style="display:grid;grid-template-columns:240px 1fr;gap:16px;">
+          <div class="card" style="max-height:calc(100vh - 180px);overflow-y:auto;">
+            <div class="card-header"><div><div class="card-title">Conversations</div></div><button class="btn btn-sm" onclick="refreshConversations()">↻</button></div>
+            <div id="conversationsList"><div class="empty-state"><h3>No conversations</h3></div></div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>ID</th>
-                  <th>Model</th>
-                  <th>Signal</th>
-                  <th>Size</th>
-                  <th>Status</th>
-                  <th style="text-align:right;">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="podsTable">
-                <tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">Scanning...</td></tr>
-              </tbody>
-            </table>
+          <div class="card" style="display:flex;flex-direction:column;max-height:calc(100vh - 180px);">
+            <div class="card-header"><div><div class="card-title" id="chatTitle">Pod Chat</div><div class="card-subtitle">Responses stream in real-time</div></div></div>
+            <div class="messages" id="chatMessages" style="flex:1;overflow-y:auto;min-height:200px;max-height:400px;">
+              <div class="empty-state"><h3>Select a pod and conversation</h3></div>
+            </div>
+            <div class="chat-input-area">
+              <input type="text" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChatMessage()" disabled />
+              <button class="btn btn-primary" onclick="sendChatMessage()" id="chatSendBtn" disabled>Send</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Build Page -->
-      <div class="page" id="page-build">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Build a New Pod</div>
-              <div class="card-subtitle">Choose a template or start from scratch</div>
-            </div>
+      <!-- ====== EVENTS ====== -->
+      <div class="page" id="page-events">
+        <div class="page-header"><div><div class="page-title">Events</div><div class="page-subtitle">Live event stream from all pods</div></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" onclick="clearEvents()">Clear</button>
+            <button class="btn btn-sm" onclick="toggleAutoScroll()" id="autoScrollBtn">Auto: ON</button>
           </div>
+        </div>
+        <div class="card" style="max-height:calc(100vh - 160px);overflow-y:auto;">
+          <div class="messages" id="eventsMessages"><div class="empty-state"><h3>Waiting for events...</h3></div></div>
+        </div>
+      </div>
+
+      <!-- ====== DATA ====== -->
+      <div class="page" id="page-data">
+        <div class="page-header"><div><div class="page-title">Data Sources</div><div class="page-subtitle">Manage sidecar data files for your pods</div></div>
+          <select class="pod-select" id="dataPodSelect" onchange="switchDataPod()"><option value="">— Select a pod —</option></select>
+        </div>
+        <div id="dataContent"><div class="empty-state"><h3>Select a pod to manage its data files</h3></div></div>
+      </div>
+
+      <!-- ====== BUILD ====== -->
+      <div class="page" id="page-build">
+        <div class="page-header"><div><div class="page-title">Build</div><div class="page-subtitle">Create new pods from templates</div></div></div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Templates</div><div class="card-subtitle">Choose a template to get started</div></div></div>
           <div class="template-grid" id="templateGrid"></div>
         </div>
-
         <div class="card" id="buildFormCard" style="display:none;">
-          <div class="card-header">
-            <div>
-              <div class="card-title" id="buildFormTitle">New Pod</div>
-              <div class="card-subtitle" id="buildFormHint">Fill in the details</div>
-            </div>
-          </div>
+          <div class="card-header"><div><div class="card-title" id="buildFormTitle">New Pod</div><div class="card-subtitle" id="buildFormHint"></div></div></div>
           <form id="buildForm" onsubmit="return false;">
             <div class="two-col">
               <div>
-                <div class="form-group">
-                  <label class="form-label">Agent Name *</label>
-                  <input type="text" id="buildName" placeholder="Raj's Dev Card" required />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">One-sentence Persona</label>
-                  <input type="text" id="buildPersona" placeholder="My AI business card — introduces me and shares my projects" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Ollama Model</label>
-                  <input type="text" id="buildModel" value="gemma4:e4b" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Signal URL</label>
-                  <input type="url" id="buildSignal" value="https://signal.gemmapod.com/signal" />
-                </div>
+                <div class="form-group"><label class="form-label">Agent Name *</label><input type="text" id="buildName" placeholder="Raj's Dev Card" required /></div>
+                <div class="form-group"><label class="form-label">One-sentence Persona</label><input type="text" id="buildPersona" placeholder="My AI business card" /></div>
+                <div class="form-group"><label class="form-label">Model</label><input type="text" id="buildModel" value="gemma4:e4b" /></div>
+                <div class="form-group"><label class="form-label">Signal URL</label><input type="url" id="buildSignal" value="https://signal.gemmapod.com/signal" /></div>
               </div>
               <div>
-                <div class="form-group">
-                  <label class="form-label">System Prompt *</label>
-                  <textarea id="buildPrompt" placeholder="You are a helpful assistant..."></textarea>
-                  <div class="form-hint">This is signed into the manifest. Be specific.</div>
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Tools (comma-separated)</label>
-                  <input type="text" id="buildTools" placeholder="share_contact, show_project" />
-                  <div class="form-hint">Built-in tools: share_contact, show_project, schedule_meeting</div>
-                </div>
+                <div class="form-group"><label class="form-label">System Prompt *</label><textarea id="buildPrompt" placeholder="You are a helpful assistant..."></textarea><div class="form-hint">Signed into the manifest. Be specific.</div></div>
+                <div class="form-group"><label class="form-label">Tools (comma-separated)</label><input type="text" id="buildTools" placeholder="share_contact, show_project" /><div class="form-hint">Built-in: share_contact, show_project, schedule_meeting</div></div>
               </div>
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
@@ -735,82 +700,54 @@
           </form>
         </div>
       </div>
-
-      <!-- Events Page -->
-      <div class="page" id="page-events">
-        <div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 140px);">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Live Events</div>
-              <div class="card-subtitle">Real-time event stream from the daemon</div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              <button class="btn btn-sm" onclick="clearEvents()">Clear</button>
-              <button class="btn btn-sm" onclick="toggleAutoScroll()" id="autoScrollBtn">Auto-scroll: ON</button>
-            </div>
-          </div>
-          <div class="messages" id="eventsMessages" style="flex:1;overflow-y:auto;">
-            <div class="empty-state">
-              <h3>Waiting for events...</h3>
-              <p>Events will appear here when visitors chat with your pod.</p>
-            </div>
-          </div>
-          <div class="chat-input-area">
-            <input type="text" id="testMessageInput" placeholder="Send a test message to your pod..." onkeydown="if(event.key==='Enter')sendTestMessage()" />
-            <button class="btn btn-primary" onclick="sendTestMessage()">Send</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Chat Page -->
-      <div class="page" id="page-chat">
-        <div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 140px);">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Test Chat</div>
-              <div class="card-subtitle">Send messages directly to the daemon</div>
-            </div>
-          </div>
-          <div class="messages" id="chatMessages" style="flex:1;overflow-y:auto;">
-            <div class="empty-state">
-              <h3>Start a conversation</h3>
-              <p>Type a message below to test your pod.</p>
-            </div>
-          </div>
-          <div class="chat-input-area">
-            <input type="text" id="chatInput" placeholder="Type your message..." onkeydown="if(event.key==='Enter')sendChatMessage()" />
-            <button class="btn btn-primary" onclick="sendChatMessage()">Send</button>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
+  <!-- ====== POD DETAIL MODAL ====== -->
+  <div class="modal-overlay" id="podModal"><div class="modal">
+    <div class="modal-header"><span class="modal-title" id="podModalTitle">Pod Detail</span><button class="modal-close" onclick="closePodModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="podTabs"></div>
+      <div id="podTabInfo" class="tab-content active"></div>
+      <div id="podTabConversations" class="tab-content"></div>
+      <div id="podTabChat" class="tab-content"></div>
+      <div id="podTabData" class="tab-content"></div>
+      <div id="podTabActions" class="tab-content"></div>
+    </div>
+  </div></div>
+
   <script>
-    // Navigation
-    const PAGES = [
+    // ═══════════════════════════════════════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════════════════════════════════════
+    const NAV = [
       { id: 'overview', label: 'Overview', icon: '◈' },
       { id: 'pods', label: 'Pods', icon: '◉' },
-      { id: 'build', label: 'Build', icon: '✎' },
+      { id: 'chat', label: 'Chat', icon: '💬' },
       { id: 'events', label: 'Events', icon: '◐' },
-      { id: 'chat', label: 'Chat', icon: '◑' },
+      { id: 'data', label: 'Data', icon: '📁' },
+      { id: 'build', label: 'Build', icon: '✎' },
     ];
 
     let currentPage = 'overview';
     let autoScroll = true;
     let apiHeaders = {};
     let unsubscribeSSE = null;
-    let reconnectTimer = null;
+    let pods = [];
     let templates = [];
     let selectedTemplate = null;
+    let currentPodId = null;        // for modal
+    let currentChatPodId = null;    // for chat page
+    let currentChatPeerId = null;   // for chat page conversation
+    let currentDataPodId = null;    // for data page
+    let chatMessagesRendered = [];  // track rendered message IDs in chat
+    let podModalTab = 'info';
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════════════════════════════════════
     function renderNav() {
-      const html = PAGES.map(p => `
-        <button class="nav-item ${p.id === currentPage ? 'active' : ''}" onclick="navigate('${p.id}')">
-          <span class="nav-icon">${p.icon}</span>
-          <span>${p.label}</span>
-        </button>
-      `).join('');
+      const html = NAV.map(p => `<button class="nav-item ${p.id === currentPage ? 'active' : ''}" onclick="navigate('${p.id}')"><span class="nav-icon">${p.icon}</span><span>${p.label}</span></button>`).join('');
       document.getElementById('sidebarNav').innerHTML = html;
       document.getElementById('mobileNav').innerHTML = html;
     }
@@ -818,319 +755,753 @@
     function navigate(page) {
       currentPage = page;
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.getElementById('page-' + page).classList.add('active');
-      const p = PAGES.find(x => x.id === page);
+      const el = document.getElementById('page-' + page);
+      if (el) el.classList.add('active');
+      const p = NAV.find(x => x.id === page);
       document.getElementById('pageTitle').textContent = p ? p.label : page;
       renderNav();
       if (page === 'pods') refreshPods();
+      if (page === 'chat') { refreshPodSelect(); }
+      if (page === 'data') { refreshPodSelect(); }
       if (page === 'build') loadTemplates();
-      if (page === 'events' && autoScroll) scrollToBottom('eventsMessages');
     }
 
-    // Status
+    // ═══════════════════════════════════════════════════════════════════════
+    // UTILITIES
+    // ═══════════════════════════════════════════════════════════════════════
+    function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function showToast(message, type = 'success') {
+      const existing = document.querySelector('.toast');
+      if (existing) existing.remove();
+      const div = document.createElement('div');
+      div.className = 'toast ' + type;
+      div.textContent = message;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 4000);
+    }
+
+    function scrollToBottom(id) {
+      const el = typeof id === 'string' ? document.getElementById(id) : id;
+      if (el) { el.scrollTop = el.scrollHeight; }
+    }
+
+    function timeAgo(ts) {
+      const diff = Date.now() - ts;
+      if (diff < 60000) return 'just now';
+      if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+      if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+      return new Date(ts).toLocaleDateString();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // API
+    // ═══════════════════════════════════════════════════════════════════════
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { headers: { ...apiHeaders, 'Content-Type': 'application/json', ...opts.headers }, ...opts });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: res.statusText }));
+        throw new Error(err.error || res.statusText);
+      }
+      return res.json();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // STATUS POLLING
+    // ═══════════════════════════════════════════════════════════════════════
     async function fetchStatus() {
       try {
-        const res = await fetch('/api/v1/supervisor', { headers: apiHeaders });
-        if (!res.ok) return;
-        const data = await res.json();
-        // /api/v1/supervisor returns { pid, version, startedAt, podCount }
+        const data = await api('/api/v1/host');
         document.getElementById('topbarPod').textContent = data.pid ? 'pid:' + data.pid : '-';
         document.getElementById('topbarModel').textContent = data.version || '-';
         document.getElementById('statusBadge').className = 'status-badge running';
         document.getElementById('statusBadge').textContent = 'RUNNING';
-
-        // activePeers / totalMessages no longer exposed — show pod count instead
-        document.getElementById('statPeers').textContent = '-';
-        document.getElementById('statMessages').textContent = data.podCount ?? 0;
-        document.getElementById('infoPodId').textContent = data.pid ? String(data.pid) : '-';
-        document.getElementById('infoModel').textContent = data.version || '-';
-        document.getElementById('infoOllama').textContent = '-';
-        document.getElementById('infoSignal').textContent = data.startedAt ? new Date(data.startedAt).toLocaleString() : '-';
-      } catch (e) {
-        console.warn('Status fetch failed:', e);
-      }
+      } catch { /* host not ready */ }
     }
 
     async function fetchOllama() {
       try {
-        const res = await fetch('/api/v1/ollama', { headers: apiHeaders });
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await api('/api/v1/ollama');
         const el = document.getElementById('ollamaModels');
-        const stat = document.getElementById('statOllama');
         if (data.connected) {
-          stat.textContent = 'Connected';
-          stat.className = 'stat-value accent';
-          el.innerHTML = data.models.map(m => `<span class="badge success">${m}</span>`).join(' ') || '<span style="color:var(--text-muted)">No models</span>';
+          el.innerHTML = data.models.map(m => `<span class="badge success">${escapeHtml(m)}</span>`).join(' ') || '<span style="color:var(--text-muted)">No models</span>';
         } else {
-          stat.textContent = 'Offline';
-          stat.className = 'stat-value error';
           el.innerHTML = '<span style="color:var(--text-muted)">Ollama not reachable</span>';
         }
-      } catch (e) {
-        console.warn('Ollama fetch failed:', e);
+      } catch { /* ignore */ }
+    }
+
+    async function renderOverviewStats() {
+      const stats = [
+        { label: 'Pods Running', value: pods.filter(p => p.status === 'running').length, cls: 'accent' },
+        { label: 'Total Pods', value: pods.length, cls: '' },
+        { label: 'Active Peers', value: pods.reduce((s, p) => s + (p.peers || 0), 0), cls: '' },
+        { label: 'Signal Status', value: pods.some(p => p.signalState === 'open') ? 'Connected' : 'Disconnected', cls: pods.some(p => p.signalState === 'open') ? 'accent' : 'warn' },
+      ];
+      document.getElementById('overviewStats').innerHTML = stats.map(s =>
+        `<div class="stat-card"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">${s.label}</div><div class="stat-value ${s.cls}">${s.value}</div></div>`
+      ).join('');
+    }
+
+    function renderHostInfo() {
+      const firstPod = pods[0];
+      if (!firstPod) {
+        document.getElementById('hostInfo').innerHTML = '<div style="padding:12px 0;color:var(--text-muted);font-size:12px;">No pods running. Create one in the Build tab.</div>';
+        return;
       }
+      document.getElementById('hostInfo').innerHTML = [
+        ['Pod ID', firstPod.id],
+        ['Name', firstPod.name],
+        ['Model', firstPod.model],
+        ['Signal URL', firstPod.signalUrl],
+      ].map(([k, v]) => `<div class="info-row"><span class="info-label">${k}</span><span class="info-value">${escapeHtml(v)}</span></div>`).join('');
     }
 
-    // Events
-    function createMessageEl(event) {
-      const div = document.createElement('div');
-      div.className = 'message ' + event.type;
+    // ═══════════════════════════════════════════════════════════════════════
+    // PODS
+    // ═══════════════════════════════════════════════════════════════════════
+    async function refreshPods() {
+      try {
+        const data = await api('/api/v1/pods');
+        pods = data.pods || [];
+      } catch { pods = []; }
 
-      const label = document.createElement('div');
-      label.className = 'message-label';
-      label.textContent = event.type;
-      div.appendChild(label);
-
-      const content = document.createElement('div');
-      content.textContent = event.content;
-      div.appendChild(content);
-
-      const meta = document.createElement('div');
-      meta.className = 'message-meta';
-      const time = new Date(event.timestamp).toLocaleTimeString();
-      meta.textContent = time;
-      if (event.metadata?.toolName) meta.textContent += ' · ' + event.metadata.toolName;
-      div.appendChild(meta);
-
-      return div;
-    }
-
-    function addEvent(event, containerId) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      const empty = container.querySelector('.empty-state');
-      if (empty) empty.remove();
-      const el = createMessageEl(event);
-      container.appendChild(el);
-      if (autoScroll) {
-        container.scrollTop = container.scrollHeight;
+      const tbody = document.getElementById('podsTable');
+      if (pods.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">No pods found. Create one in the Build tab.</td></tr>';
+      } else {
+        tbody.innerHTML = pods.map(p => {
+          const statusClass = p.status === 'running' ? (p.signalState === 'open' ? 'success' : 'warn') : p.status === 'paused' ? 'warn' : 'error';
+          return `<tr class="clickable" onclick="openPodModal('${escapeHtml(p.id)}')">
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td class="muted">${escapeHtml(p.id)}</td>
+            <td class="muted">${escapeHtml(p.model)}</td>
+            <td class="muted" title="${escapeHtml(p.signalUrl)}">${escapeHtml(p.signalUrl.replace(/^https?:\/\//,'').slice(0,30))}${p.signalUrl.length > 30 ? '…' : ''}</td>
+            <td><span class="badge ${statusClass}">${p.status}${p.signalState !== 'open' && p.status === 'running' ? ' (signal)' : ''}</span></td>
+            <td class="muted">${p.status === 'paused' ? '-' : (p.peers ?? 0)}</td>
+            <td style="text-align:right;">
+              <button class="btn btn-sm" onclick="event.stopPropagation();window.open('${escapeHtml(p.dir ? 'file://' + p.dir : '#')}','_blank')" title="Open directory">📂</button>
+              <button class="btn btn-sm" onclick="event.stopPropagation();downloadPod('${escapeHtml(p.id)}')">⬇</button>
+              ${p.status === 'paused'
+                ? `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();resumePod('${escapeHtml(p.id)}')">▶ Resume</button>`
+                : p.status === 'running'
+                  ? `<button class="btn btn-sm" onclick="event.stopPropagation();pausePod('${escapeHtml(p.id)}')">⏸ Pause</button>`
+                  : `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();stopPod('${escapeHtml(p.id)}')">⏹ Stop</button>`
+              }
+              <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();stopPod('${escapeHtml(p.id)}')" title="Remove pod (destructive)">✕</button>
+            </td>
+          </tr>`;
+        }).join('');
       }
+
+      renderOverviewStats();
+      renderHostInfo();
     }
 
-    function clearEvents() {
-      ['overviewEvents', 'eventsMessages'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = `
-          <div class="empty-state">
-            <h3>Messages cleared</h3>
-            <p>New events will appear here.</p>
-          </div>
-        `;
-      });
+    async function downloadPod(id) {
+      try {
+        const res = await fetch('/api/v1/pods/' + encodeURIComponent(id) + '/download', { headers: apiHeaders });
+        if (!res.ok) { const err = await res.json().catch(() => ({})); showToast(err.error || 'Download failed', 'error'); return; }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = id + '.html'; a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded ' + id + '.html', 'success');
+      } catch (e) { showToast('Download failed', 'error'); }
     }
 
-    function toggleAutoScroll() {
-      autoScroll = !autoScroll;
-      document.getElementById('autoScrollBtn').textContent = 'Auto-scroll: ' + (autoScroll ? 'ON' : 'OFF');
+    async function stopPod(id) {
+      try {
+        await api('/api/v1/pods/' + encodeURIComponent(id) + '/stop', { method: 'POST' });
+        showToast('Pod ' + id + ' stopped', 'success');
+        refreshPods();
+      } catch (e) { showToast(e.message, 'error'); }
     }
 
-    function scrollToBottom(id) {
-      const el = document.getElementById(id);
-      if (el) el.scrollTop = el.scrollHeight;
+    async function pausePod(id) {
+      try {
+        await api('/api/v1/pods/' + encodeURIComponent(id) + '/pause', { method: 'POST' });
+        showToast('Pod ' + id + ' paused', 'success');
+        refreshPods();
+      } catch (e) { showToast(e.message, 'error'); }
     }
 
-    // SSE helper — uses fetch so we can send the auth header (EventSource doesn't support headers)
-    function subscribeSSE(url, onEvent) {
-      const ctrl = new AbortController();
-      (async () => {
-        try {
-          const r = await fetch(url, { headers: apiHeaders, signal: ctrl.signal });
-          if (!r.body) return;
-          const reader = r.body.getReader();
-          const decoder = new TextDecoder();
-          let buffer = "";
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const parts = buffer.split("\n\n");
-            buffer = parts.pop() ?? "";
-            for (const part of parts) {
-              const m = part.match(/^data: (.+)$/m);
-              if (m) {
-                try { onEvent(JSON.parse(m[1])); } catch { /* skip malformed */ }
+    async function resumePod(id) {
+      try {
+        await api('/api/v1/pods/' + encodeURIComponent(id) + '/resume', { method: 'POST' });
+        showToast('Pod ' + id + ' resumed', 'success');
+        refreshPods();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function restartPod(id) {
+      try {
+        await api('/api/v1/pods/' + encodeURIComponent(id) + '/restart', { method: 'POST' });
+        showToast('Pod ' + id + ' restarted', 'success');
+        refreshPods();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // POD DETAIL MODAL
+    // ═══════════════════════════════════════════════════════════════════════
+    function openPodModal(podId) {
+      currentPodId = podId;
+      const pod = pods.find(p => p.id === podId);
+      if (!pod) return;
+      document.getElementById('podModalTitle').textContent = pod.name || pod.id;
+      document.getElementById('podModal').classList.add('active');
+      renderPodTabs();
+      switchPodModalTab('info');
+    }
+
+    function closePodModal() {
+      document.getElementById('podModal').classList.remove('active');
+      currentPodId = null;
+    }
+
+    function renderPodTabs() {
+      const tabs = [
+        { id: 'info', label: 'Info' },
+        { id: 'conversations', label: 'Conversations' },
+        { id: 'chat', label: 'Chat' },
+        { id: 'data', label: 'Data' },
+        { id: 'actions', label: 'Actions' },
+      ];
+      document.getElementById('podTabs').innerHTML = tabs.map(t =>
+        `<button class="tab ${t.id === podModalTab ? 'active' : ''}" onclick="switchPodModalTab('${t.id}')">${t.label}</button>`
+      ).join('');
+    }
+
+    function switchPodModalTab(tab) {
+      podModalTab = tab;
+      document.querySelectorAll('#podModal .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#podModal .tab-content').forEach(t => t.classList.remove('active'));
+      const tabBtn = document.querySelector(`#podModal .tab[onclick*="${tab}"]`);
+      if (tabBtn) tabBtn.classList.add('active');
+      document.getElementById('podTab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+      const pod = pods.find(p => p.id === currentPodId);
+      if (!pod) return;
+      if (tab === 'info') renderPodInfoTab(pod);
+      if (tab === 'conversations') renderPodConversationsTab(pod);
+      if (tab === 'chat') renderPodChatTab(pod);
+      if (tab === 'data') renderPodDataTab(pod);
+      if (tab === 'actions') renderPodActionsTab(pod);
+    }
+
+    function renderPodInfoTab(pod) {
+      document.getElementById('podTabInfo').innerHTML = `
+        <div class="card">
+          <div class="info-row"><span class="info-label">Pod ID</span><span class="info-value">${escapeHtml(pod.id)}</span></div>
+          <div class="info-row"><span class="info-label">Name</span><span class="info-value">${escapeHtml(pod.name)}</span></div>
+          <div class="info-row"><span class="info-label">Model</span><span class="info-value">${escapeHtml(pod.model)}</span></div>
+          <div class="info-row"><span class="info-label">Signal URL</span><span class="info-value">${escapeHtml(pod.signalUrl)}</span></div>
+          <div class="info-row"><span class="info-label">Status</span><span class="info-value"><span class="badge ${pod.status === 'running' ? 'success' : 'error'}">${pod.status}</span></span></div>
+          <div class="info-row"><span class="info-label">Signal State</span><span class="info-value"><span class="badge ${pod.signalState === 'open' ? 'success' : 'warn'}">${pod.signalState}</span></span></div>
+          <div class="info-row"><span class="info-label">Directory</span><span class="info-value" style="font-size:11px;">${escapeHtml(pod.dir || '-')}</span></div>
+          <div class="info-row"><span class="info-label">Peers</span><span class="info-value">${pod.peers ?? 0}</span></div>
+          ${pod.lastError ? `<div class="info-row"><span class="info-label">Last Error</span><span class="info-value" style="color:var(--error)">${escapeHtml(pod.lastError)}</span></div>` : ''}
+        </div>`;
+    }
+
+    async function renderPodConversationsTab(pod) {
+      const el = document.getElementById('podTabConversations');
+      el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px;">Loading conversations...</div>';
+      try {
+        const podDetail = await api('/api/v1/pods/' + encodeURIComponent(pod.id));
+        const peerIds = podDetail.peers || [];
+        if (peerIds.length === 0) {
+          el.innerHTML = '<div class="empty-state"><h3>No conversations</h3><p>Conversations from visitors will appear here.</p></div>';
+          return;
+        }
+        let html = '';
+        for (const peer of peerIds) {
+          try {
+            const conv = await api(`/api/v1/pods/${encodeURIComponent(pod.id)}/peers/${encodeURIComponent(typeof peer === 'string' ? peer : peer.peerId)}/messages`);
+            const msgCount = (conv.messages || []).length;
+            const lastMsg = conv.messages && conv.messages.length > 0 ? conv.messages[conv.messages.length - 1] : null;
+            const peerId = typeof peer === 'string' ? peer : peer.peerId;
+            html += `<div class="conv-item" onclick="openConversation('${escapeHtml(pod.id)}','${escapeHtml(peerId)}')">
+              <div class="conv-item-header">
+                <span class="conv-item-title">${escapeHtml(peerId.slice(0, 20))}${peerId.length > 20 ? '…' : ''}</span>
+                <span class="conv-item-meta">${msgCount} msgs${lastMsg ? ' · ' + timeAgo(lastMsg.timestamp || conv.updatedAt) : ''}</span>
+              </div>
+              ${lastMsg ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(typeof lastMsg === 'string' ? lastMsg : (lastMsg.content || ''))}</div>` : ''}
+            </div>`;
+          } catch { /* skip failed peer */ }
+        }
+        el.innerHTML = html || '<div class="empty-state"><h3>No conversation data</h3></div>';
+      } catch { el.innerHTML = '<div class="empty-state"><h3>Failed to load conversations</h3></div>'; }
+    }
+
+    function renderPodChatTab(pod) {
+      document.getElementById('podTabChat').innerHTML = `
+        <div class="messages" id="podChatMessages" style="max-height:350px;overflow-y:auto;margin-bottom:12px;">
+          <div class="empty-state"><h3>Chat with ${escapeHtml(pod.name)}</h3><p>Type a message below.</p></div>
+        </div>
+        <div class="chat-input-area" style="border-top-color:var(--border);">
+          <input type="text" id="podChatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendPodChatMessage()" />
+          <button class="btn btn-primary" onclick="sendPodChatMessage()">Send</button>
+        </div>`;
+    }
+
+    async function renderPodDataTab(pod) {
+      const el = document.getElementById('podTabData');
+      try {
+        const data = await api('/api/v1/pods/' + encodeURIComponent(pod.id) + '/data');
+        const sidecars = data.sidecars || [];
+        if (sidecars.length === 0) {
+          el.innerHTML = '<div class="empty-state"><h3>No data files</h3><p>No sidecar JSON files found. Create a contacts.json in the pod directory.</p></div>';
+          return;
+        }
+        let html = '';
+        for (const sc of sidecars) {
+          try {
+            const fileData = await api(`/api/v1/pods/${encodeURIComponent(pod.id)}/data/${encodeURIComponent(sc.filename)}`);
+            const fields = fileData.content || {};
+            html += `<div class="card"><div class="card-header"><div><div class="card-title">${escapeHtml(sc.filename)}</div></div>
+              <button class="btn btn-sm btn-primary" onclick="editSidecarFile('${escapeHtml(pod.id)}','${escapeHtml(sc.filename)}')">✎ Edit</button></div>`;
+            if (Object.keys(fields).length === 0) {
+              html += '<div style="color:var(--text-muted);font-size:12px;">Empty file</div>';
+            } else {
+              for (const [key, value] of Object.entries(fields)) {
+                if (value) html += `<div class="info-row"><span class="info-label">${escapeHtml(key)}</span><span class="info-value">${escapeHtml(String(value))}</span></div>`;
               }
             }
+            html += '</div>';
+          } catch { /* skip */ }
+        }
+        el.innerHTML = html;
+      } catch {
+        el.innerHTML = '<div class="empty-state"><h3>Could not load data files</h3></div>';
+      }
+    }
+
+    function renderPodActionsTab(pod) {
+      document.getElementById('podTabActions').innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          ${pod.status === 'paused'
+            ? `<button class="btn btn-primary" onclick="resumePod('${escapeHtml(pod.id)}')">▶ Resume Pod</button>`
+            : pod.status === 'running'
+              ? `<button class="btn" onclick="pausePod('${escapeHtml(pod.id)}')">⏸ Pause Pod</button>`
+              : ''
           }
-        } catch (e) {
-          if (e.name !== "AbortError") console.error("SSE error:", e);
-        }
-      })();
-      return () => ctrl.abort();
+          <button class="btn" onclick="restartPod('${escapeHtml(pod.id)}')" ${pod.status !== 'running' && pod.status !== 'paused' ? 'disabled' : ''}>↻ Restart Pod</button>
+          <button class="btn btn-danger" onclick="stopPod('${escapeHtml(pod.id)}')">✕ Remove Pod</button>
+          <button class="btn" onclick="downloadPod('${escapeHtml(pod.id)}')">⬇ Download agent.html</button>
+          <button class="btn" onclick="closePodModal();navigate('chat');">💬 Open in Chat</button>
+        </div>`;
     }
 
-    // Handle incoming EventEnvelope — unwrap .event and discriminate on .scope
-    function handleEnvelope(env) {
-      const inner = env.event;  // unwrap envelope
-      if (!inner) return;
-      // prepend scope tag so the feed shows conversation/pod/supervisor origin
-      const scopedEvent = Object.assign({}, inner, {
-        content: '[' + (env.scope || 'unknown') + '] ' + (inner.content || ''),
-      });
-      addEvent(scopedEvent, 'eventsMessages');
-      addEvent(scopedEvent, 'overviewEvents');
-    }
+    // Pod chat from modal
+    let podChatMessageIds = new Set();
 
-    function connectSSE() {
-      if (unsubscribeSSE) { unsubscribeSSE(); unsubscribeSSE = null; }
-      document.getElementById('connDot').style.background = 'var(--warning)';
-      document.getElementById('connText').textContent = 'Connecting...';
-
-      // Kick off the stream; on first successful read the dot turns green
-      let connected = false;
-      const origSubscribe = subscribeSSE('/api/v1/events/stream', (env) => {
-        if (!connected) {
-          connected = true;
-          document.getElementById('connDot').style.background = 'var(--accent)';
-          document.getElementById('connText').textContent = 'Live';
-        }
-        handleEnvelope(env);
-      });
-
-      // Wrap so we can detect stream end and schedule a reconnect
-      unsubscribeSSE = () => {
-        origSubscribe();  // abort
-      };
-
-      // Reconnect if the stream closes unexpectedly
-      (async () => {
-        // Give the async fetch a moment to start, then watch for connection loss
-        await new Promise(r => setTimeout(r, 5000));
-        if (!connected) {
-          document.getElementById('connDot').style.background = 'var(--error)';
-          document.getElementById('connText').textContent = 'Reconnecting...';
-          clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(connectSSE, 3000);
-        }
-      })();
-    }
-
-    async function loadRecentEvents() {
-      // /api/events (recent-events poll) has no /api/v1 equivalent —
-      // the new API is stream-only. Deferred to Plan B (Preact rewrite).
-      // Events arrive via connectSSE() above.
-    }
-
-    // Chat
-    async function sendTestMessage() {
-      const input = document.getElementById('testMessageInput');
+    async function sendPodChatMessage() {
+      const input = document.getElementById('podChatInput');
       const text = input.value.trim();
-      if (!text) return;
+      if (!text || !currentPodId) return;
       input.value = '';
+      appendChatMessage('user', text, 'podChatMessages');
       try {
-        await fetch('/api/v1/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...apiHeaders },
-          body: JSON.stringify({ message: text }),
+        await api('/api/v1/pods/' + encodeURIComponent(currentPodId) + '/chat', {
+          method: 'POST', body: JSON.stringify({ message: text, peerId: 'dashboard-modal' }),
         });
-      } catch (e) {
-        showToast('Failed to send message', 'error');
+      } catch (e) { showToast('Failed to send: ' + e.message, 'error'); }
+    }
+
+    function openConversation(podId, peerId) {
+      closePodModal();
+      navigate('chat');
+      // Select the pod and conversation
+      const select = document.getElementById('chatPodSelect');
+      select.value = podId;
+      currentChatPodId = podId;
+      currentChatPeerId = peerId;
+      loadConversationMessages(podId, peerId);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // CHAT PAGE
+    // ═══════════════════════════════════════════════════════════════════════
+    function refreshPodSelect() {
+      const selects = ['chatPodSelect', 'dataPodSelect'];
+      for (const id of selects) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const current = el.value;
+        el.innerHTML = '<option value="">— Select a pod —</option>' +
+          pods.filter(p => p.status === 'running').map(p =>
+            `<option value="${escapeHtml(p.id)}" ${p.id === current ? 'selected' : ''}>${escapeHtml(p.name || p.id)} (${escapeHtml(p.model)})</option>`
+          ).join('');
+      }
+      if (pods.length === 0) {
+        document.getElementById('chatInput').disabled = true;
+        document.getElementById('chatSendBtn').disabled = true;
+      }
+    }
+
+    function switchChatPod() {
+      const select = document.getElementById('chatPodSelect');
+      currentChatPodId = select.value || null;
+      currentChatPeerId = null;
+      chatMessagesRendered = [];
+      document.getElementById('chatMessages').innerHTML = '<div class="empty-state"><h3>Select a conversation</h3></div>';
+      document.getElementById('chatTitle').textContent = currentChatPodId ? (pods.find(p => p.id === currentChatPodId)?.name || currentChatPodId) : 'Pod Chat';
+      document.getElementById('chatInput').disabled = !currentChatPodId;
+      document.getElementById('chatSendBtn').disabled = !currentChatPodId;
+      if (currentChatPodId) refreshConversations();
+    }
+
+    async function refreshConversations() {
+      if (!currentChatPodId) return;
+      const el = document.getElementById('conversationsList');
+      el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:12px;">Loading...</div>';
+      try {
+        const podDetail = await api('/api/v1/pods/' + encodeURIComponent(currentChatPodId));
+        const peerIds = podDetail.peers || [];
+        if (peerIds.length === 0) {
+          el.innerHTML = '<div class="empty-state"><h3>No conversations</h3></div>';
+          return;
+        }
+        let html = '';
+        for (const peer of peerIds) {
+          const peerId = typeof peer === 'string' ? peer : peer.peerId;
+          try {
+            const conv = await api(`/api/v1/pods/${encodeURIComponent(currentChatPodId)}/peers/${encodeURIComponent(peerId)}/messages`);
+            const count = (conv.messages || []).length;
+            html += `<div class="conv-item ${peerId === currentChatPeerId ? 'active' : ''}" onclick="selectConversation('${escapeHtml(peerId)}')">
+              <div class="conv-item-header">
+                <span class="conv-item-title">${escapeHtml(peerId.slice(0,24))}${peerId.length > 24 ? '…' : ''}</span>
+                <span class="conv-item-meta" style="font-size:10px;">${count} msgs</span>
+              </div>
+            </div>`;
+          } catch { /* skip */ }
+        }
+        el.innerHTML = html || '<div class="empty-state"><h3>No conversations</h3></div>';
+      } catch { el.innerHTML = '<div class="empty-state"><h3>Failed to load</h3></div>'; }
+    }
+
+    function selectConversation(peerId) {
+      currentChatPeerId = peerId;
+      chatMessagesRendered = [];
+      loadConversationMessages(currentChatPodId, peerId);
+      refreshConversations(); // refresh to show active state
+    }
+
+    async function loadConversationMessages(podId, peerId) {
+      const el = document.getElementById('chatMessages');
+      el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:12px;">Loading messages...</div>';
+      try {
+        const data = await api(`/api/v1/pods/${encodeURIComponent(podId)}/peers/${encodeURIComponent(peerId)}/messages`);
+        const msgs = data.messages || [];
+        el.innerHTML = '';
+        if (msgs.length === 0) {
+          el.innerHTML = '<div class="empty-state"><h3>Start a conversation</h3></div>';
+        } else {
+          for (const m of msgs) {
+            const role = m.role === 'user' ? 'user' : 'assistant';
+            appendChatMessage(role, m.content, 'chatMessages');
+          }
+        }
+        scrollToBottom('chatMessages');
+      } catch {
+        el.innerHTML = '<div class="empty-state"><h3>Failed to load messages</h3></div>';
       }
     }
 
     async function sendChatMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
-      if (!text) return;
+      if (!text || !currentChatPodId) return;
       input.value = '';
-
+      // Clear empty state
       const container = document.getElementById('chatMessages');
       const empty = container.querySelector('.empty-state');
       if (empty) empty.remove();
-
-      const userDiv = document.createElement('div');
-      userDiv.className = 'message user';
-      userDiv.innerHTML = `<div class="message-label">user</div><div>${text}</div>`;
-      container.appendChild(userDiv);
-      container.scrollTop = container.scrollHeight;
-
+      appendChatMessage('user', text, 'chatMessages');
+      scrollToBottom('chatMessages');
+      // Show typing indicator
+      const typing = document.createElement('div');
+      typing.className = 'typing-indicator';
+      typing.id = 'chatTyping';
+      typing.innerHTML = '<span></span><span></span><span></span>';
+      container.appendChild(typing);
+      scrollToBottom('chatMessages');
       try {
-        await fetch('/api/v1/chat', {
+        await api('/api/v1/pods/' + encodeURIComponent(currentChatPodId) + '/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...apiHeaders },
-          body: JSON.stringify({ message: text }),
+          body: JSON.stringify({ message: text, peerId: currentChatPeerId || 'dashboard' }),
         });
       } catch (e) {
-        showToast('Failed to send message', 'error');
+        const t = document.getElementById('chatTyping');
+        if (t) t.remove();
+        showToast('Failed to send: ' + e.message, 'error');
       }
     }
 
-    // Pods
-    async function refreshPods() {
-      const tbody = document.getElementById('podsTable');
-      tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">Scanning...</td></tr>';
+    function appendChatMessage(type, content, containerId) {
+      const container = typeof containerId === 'string' ? document.getElementById(containerId) : containerId;
+      if (!container) return;
+      // Remove typing indicator
+      const typing = container.querySelector('.typing-indicator');
+      if (typing) typing.remove();
+      const div = document.createElement('div');
+      div.className = 'message ' + (type === 'user' ? 'user' : 'assistant');
+      div.innerHTML = `<div class="message-label">${type === 'user' ? 'You' : 'Assistant'}</div><div class="message-content">${escapeHtml(content)}</div>`;
+      container.appendChild(div);
+      scrollToBottom(container);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // DATA PAGE
+    // ═══════════════════════════════════════════════════════════════════════
+    function switchDataPod() {
+      const select = document.getElementById('dataPodSelect');
+      currentDataPodId = select.value || null;
+      if (currentDataPodId) renderDataPage();
+      else document.getElementById('dataContent').innerHTML = '<div class="empty-state"><h3>Select a pod to manage its data files</h3></div>';
+    }
+
+    async function renderDataPage() {
+      const el = document.getElementById('dataContent');
+      if (!currentDataPodId) return;
+      el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px;">Loading data files...</div>';
       try {
-        const res = await fetch('/api/v1/pods', { headers: apiHeaders });
-        if (!res.ok) throw new Error('failed');
-        const data = await res.json();
-        const pods = data.pods || [];
-        document.getElementById('statPods').textContent = pods.length;
-        if (pods.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">No pods found. Create one in the Build tab.</td></tr>';
-          return;
+        const data = await api('/api/v1/pods/' + encodeURIComponent(currentDataPodId) + '/data');
+        const sidecars = data.sidecars || [];
+        const pod = pods.find(p => p.id === currentDataPodId);
+        let html = `<div class="card"><div class="card-header"><div><div class="card-title">Sidecar Files</div><div class="card-subtitle">Data files in ${escapeHtml(pod?.dir || 'pod directory')}</div></div></div>`;
+
+        if (sidecars.length === 0) {
+          html += '<div style="color:var(--text-muted);font-size:12px;text-align:center;padding:12px;">No JSON sidecar files found.</div>';
+        } else {
+          for (const sc of sidecars) {
+            try {
+              const fileData = await api(`/api/v1/pods/${encodeURIComponent(currentDataPodId)}/data/${encodeURIComponent(sc.filename)}`);
+              const fields = fileData.content || {};
+              html += `<div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:13px;">${escapeHtml(sc.filename)}</strong>
+                  <button class="btn btn-sm btn-primary" onclick="editSidecarFile('${escapeHtml(currentDataPodId)}','${escapeHtml(sc.filename)}')">✎ Edit in form</button>
+                </div>`;
+              if (Object.keys(fields).length === 0) {
+                html += '<div style="color:var(--text-muted);font-size:12px;">Empty</div>';
+              } else {
+                for (const [key, value] of Object.entries(fields)) {
+                  if (value) html += `<div class="info-row"><span class="info-label">${escapeHtml(key)}</span><span class="info-value">${escapeHtml(String(value))}</span></div>`;
+                }
+              }
+              html += '</div>';
+            } catch { /* skip */ }
+          }
         }
-        tbody.innerHTML = pods.map(pod => `
-          <tr>
-            <td><strong>${escapeHtml(pod.name)}</strong></td>
-            <td class="muted">${escapeHtml(pod.id)}</td>
-            <td class="muted">${escapeHtml(pod.model)}</td>
-            <td class="muted">${escapeHtml(pod.signalUrl)}</td>
-            <td class="muted">${pod.sizeKB ? pod.sizeKB + ' KB' : '-'}</td>
-            <td><span class="badge ${pod.status === 'running' ? 'success' : ''}">${pod.status}</span></td>
-            <td style="text-align:right;">
-              <button class="btn btn-sm" onclick="downloadPod('${pod.id}')">Download</button>
-            </td>
-          </tr>
-        `).join('');
-      } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">Failed to scan pods</td></tr>';
+        html += '</div>';
+        el.innerHTML = html;
+      } catch {
+        el.innerHTML = '<div class="empty-state"><h3>Failed to load data files</h3></div>';
       }
     }
 
-    async function downloadPod(id) {
+    function editSidecarFile(podId, filename) {
+      // Build an inline form editor for the file
+      const el = document.getElementById(filename.includes('contacts') ? 'podTabData' : 'dataContent');
+      fetch('/api/v1/pods/' + encodeURIComponent(podId) + '/data/' + encodeURIComponent(filename), { headers: apiHeaders })
+        .then(r => r.json())
+        .then(data => {
+          const fields = data.content || {};
+          let html = `<div class="card" style="border-color:var(--accent);">
+            <div class="card-header"><div><div class="card-title">✎ ${escapeHtml(filename)}</div><div class="card-subtitle">Edit fields below. Empty fields are not shared.</div></div>
+            <button class="btn btn-sm" onclick="switchDataPod()">← Back</button></div>`;
+          // Define known contact fields with labels
+          const knownFields = ['email', 'github', 'linkedin', 'website', 'phone'];
+          for (const key of knownFields) {
+            const val = fields[key] || '';
+            html += `<div class="data-field">
+              <span class="field-label">${escapeHtml(key)}</span>
+              <input type="text" id="field-${key}" value="${escapeHtml(val)}" placeholder="(empty)" />
+            </div>`;
+          }
+          // Show any extra fields not in known list
+          for (const key of Object.keys(fields)) {
+            if (!knownFields.includes(key)) {
+              html += `<div class="data-field">
+                <span class="field-label">${escapeHtml(key)}</span>
+                <input type="text" id="field-${key}" value="${escapeHtml(String(fields[key]))}" placeholder="(empty)" />
+              </div>`;
+            }
+          }
+          html += `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+            <button class="btn" onclick="switchDataPod()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveSidecarFile('${escapeHtml(podId)}','${escapeHtml(filename)}')">Save</button>
+          </div></div>`;
+          if (el) el.innerHTML = html;
+        })
+        .catch(() => showToast('Failed to load file', 'error'));
+    }
+
+    let editPodId, editFilename;
+    async function saveSidecarFile(podId, filename) {
+      const content = {};
+      const inputs = document.querySelectorAll('[id^="field-"]');
+      for (const input of inputs) {
+        const key = input.id.replace('field-', '');
+        if (input.value.trim()) content[key] = input.value.trim();
+      }
       try {
-        const res = await fetch('/api/v1/pods/' + encodeURIComponent(id) + '/download', { headers: apiHeaders });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          showToast(err.error || 'Download failed', 'error');
-          return;
+        await api('/api/v1/pods/' + encodeURIComponent(podId) + '/data/' + encodeURIComponent(filename), {
+          method: 'PUT',
+          body: JSON.stringify({ content }),
+        });
+        showToast(filename + ' saved', 'success');
+        switchDataPod();
+      } catch (e) { showToast('Save failed: ' + e.message, 'error'); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // EVENTS & SSE
+    // ═══════════════════════════════════════════════════════════════════════
+    let sseConnected = false;
+    let eventCounter = 0;
+
+    function addEvent(event, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const empty = container.querySelector('.empty-state');
+      if (empty) empty.remove();
+      const div = document.createElement('div');
+      div.className = 'message ' + (event.type || 'system');
+      const label = document.createElement('div');
+      label.className = 'message-label';
+      label.textContent = event.type || 'event';
+      div.appendChild(label);
+      const content = document.createElement('div');
+      content.textContent = typeof event.content === 'string' ? event.content : JSON.stringify(event.content);
+      content.style.fontSize = '12px';
+      div.appendChild(content);
+      const meta = document.createElement('div');
+      meta.className = 'message-meta';
+      const time = event.timestamp ? new Date(event.timestamp).toLocaleTimeString() : '';
+      meta.textContent = time;
+      if (event.metadata?.toolName) meta.textContent += ' · ' + event.metadata.toolName;
+      if (event.metadata?.conversationId) meta.textContent += ' · ' + event.metadata.conversationId.slice(0, 16) + '…';
+      div.appendChild(meta);
+      container.appendChild(div);
+      if (autoScroll) container.scrollTop = container.scrollHeight;
+      eventCounter++;
+    }
+
+    function clearEvents() {
+      ['overviewEvents', 'eventsMessages'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = `<div class="empty-state"><h3>Events cleared</h3></div>`;
+      });
+    }
+
+    function toggleAutoScroll() {
+      autoScroll = !autoScroll;
+      document.getElementById('autoScrollBtn').textContent = 'Auto: ' + (autoScroll ? 'ON' : 'OFF');
+    }
+
+    function handleEnvelope(env) {
+      const inner = env.event;
+      if (!inner) return;
+      // Add scope prefix
+      const scoped = Object.assign({}, inner, {
+        content: '[' + (env.scope || '?') + '] ' + (inner.content || ''),
+      });
+      addEvent(scoped, 'eventsMessages');
+      addEvent(scoped, 'overviewEvents');
+
+      // If this is an assistant response in the active chat session, show it
+      if (inner.type === 'assistant' && env.scope === 'conversation') {
+        const chatContainer = document.getElementById('chatMessages');
+        const podChatContainer = document.getElementById('podChatMessages');
+        // Show in chat page — match when no conversation selected OR matching peer
+        if (currentChatPodId === env.podId && (!currentChatPeerId || currentChatPeerId === env.peerId) && chatContainer) {
+          const typing = chatContainer.querySelector('.typing-indicator');
+          if (typing) typing.remove();
+          appendChatMessage('assistant', inner.content, 'chatMessages');
         }
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = id + '.html';
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Downloaded ' + id + '.html', 'success');
-      } catch (e) {
-        showToast('Download failed', 'error');
+        // Show in modal chat
+        if (currentPodId === env.podId && podChatContainer) {
+          const typing = podChatContainer.querySelector('.typing-indicator');
+          if (typing) typing.remove();
+          appendChatMessage('assistant', inner.content, 'podChatMessages');
+        }
+      }
+      // Remove typing when we get any conversation event
+      if (env.scope === 'conversation') {
+        if (currentChatPodId === env.podId) {
+          const typing = document.querySelector('#chatMessages .typing-indicator');
+          if (typing) typing.remove();
+        }
+        if (currentPodId === env.podId) {
+          const typing = document.querySelector('#podChatMessages .typing-indicator');
+          if (typing) typing.remove();
+        }
       }
     }
 
-    // Build
+    function connectSSE() {
+      if (unsubscribeSSE) { unsubscribeSSE(); unsubscribeSSE = null; }
+      const connDot = document.getElementById('connDot');
+      const connText = document.getElementById('connText');
+      connDot.style.background = 'var(--warning)';
+      connText.textContent = 'Connecting...';
+      let connected = false;
+      const ctrl = new AbortController();
+      (async () => {
+        try {
+          const r = await fetch('/api/v1/events/stream', { headers: apiHeaders, signal: ctrl.signal });
+          if (!r.body) return;
+          const reader = r.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split('\n\n');
+            buffer = parts.pop() ?? '';
+            for (const part of parts) {
+              const m = part.match(/^data: (.+)$/m);
+              if (m) {
+                if (!connected) { connected = true; connDot.style.background = 'var(--accent)'; connText.textContent = 'Live'; }
+                try { handleEnvelope(JSON.parse(m[1])); } catch { /* skip malformed */ }
+              }
+            }
+          }
+        } catch (e) {
+          if (e.name !== 'AbortError') {
+            connDot.style.background = 'var(--error)';
+            connText.textContent = 'Disconnected';
+            setTimeout(connectSSE, 3000);
+          }
+        }
+      })();
+      unsubscribeSSE = () => ctrl.abort();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // BUILD
+    // ═══════════════════════════════════════════════════════════════════════
     async function loadTemplates() {
-      if (templates.length > 0) return;
+      if (templates.length > 0) return renderTemplates();
       try {
-        const res = await fetch('/api/v1/templates', { headers: apiHeaders });
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await api('/api/v1/templates');
         templates = data.templates || [];
         renderTemplates();
-      } catch (e) {
-        console.warn('Failed to load templates:', e);
-      }
+      } catch { /* ignore */ }
     }
 
     function renderTemplates() {
       const grid = document.getElementById('templateGrid');
-      grid.innerHTML = templates.map(t => `
-        <div class="template-card ${selectedTemplate?.id === t.id ? 'selected' : ''}" onclick="selectTemplate('${t.id}')">
+      grid.innerHTML = templates.map(t =>
+        `<div class="template-card ${selectedTemplate?.id === t.id ? 'selected' : ''}" onclick="selectTemplate('${t.id}')">
           <h4>${escapeHtml(t.label)}</h4>
           <p>${escapeHtml(t.hint)}</p>
-        </div>
-      `).join('');
+        </div>`
+      ).join('');
     }
 
     function selectTemplate(id) {
@@ -1141,9 +1512,8 @@
         document.getElementById('buildFormTitle').textContent = 'New ' + selectedTemplate.label;
         document.getElementById('buildFormHint').textContent = selectedTemplate.hint;
         document.getElementById('buildPrompt').value = selectedTemplate.systemPrompt;
-        document.getElementById('buildPersona').value = selectedTemplate.suggestedPersona;
-        document.getElementById('buildTools').value = selectedTemplate.suggestedTools.join(', ');
-        scrollToBottom('page-build');
+        document.getElementById('buildPersona').value = selectedTemplate.suggestedPersona || '';
+        document.getElementById('buildTools').value = (selectedTemplate.suggestedTools || []).join(', ');
       }
     }
 
@@ -1162,104 +1532,56 @@
       const signalUrl = document.getElementById('buildSignal').value.trim();
       const toolsRaw = document.getElementById('buildTools').value.trim();
       const tools = toolsRaw ? toolsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
-
       if (!name) { showToast('Name is required', 'error'); return; }
       if (!systemPrompt) { showToast('System prompt is required', 'error'); return; }
-
       try {
-        const res = await fetch('/api/v1/build', {
+        const data = await api('/api/v1/build', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...apiHeaders },
           body: JSON.stringify({ name, persona, systemPrompt, model, signalUrl, tools, templateId: selectedTemplate?.id }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          showToast(data.error || 'Build failed', 'error');
-          return;
-        }
         showToast(data.message, 'success');
         cancelBuild();
-        if (currentPage === 'pods') refreshPods();
-      } catch (e) {
-        showToast('Build request failed', 'error');
-      }
+        refreshPods();
+      } catch (e) { showToast(e.message, 'error'); }
     }
 
-    // Utilities
-    function escapeHtml(s) {
-      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    // ═══════════════════════════════════════════════════════════════════════
+    // SHUTDOWN
+    // ═══════════════════════════════════════════════════════════════════════
+    async function confirmQuit() {
+      try {
+        await api('/api/v1/host/shutdown', { method: 'POST' });
+      } catch { /* server shutting down */ }
+      document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);flex-direction:column;gap:8px;">' +
+        '<strong style="color:var(--text);font-size:16px;">GemmaPod stopped.</strong>' +
+        '<span style="color:var(--text-muted);font-size:14px;">Safe to close this tab.</span></div>';
     }
 
-    function showToast(message, type = 'success') {
-      const existing = document.querySelector('.toast');
-      if (existing) existing.remove();
-      const div = document.createElement('div');
-      div.className = 'toast ' + type;
-      div.textContent = message;
-      document.body.appendChild(div);
-      setTimeout(() => div.remove(), 4000);
-    }
-
-    // Init — fetch auth token first, then start polling and streaming
+    // ═══════════════════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════════════════
     async function init() {
+      // Get auth token
       try {
         const tokenRes = await fetch('/auth');
         if (tokenRes.ok) {
           const { token } = await tokenRes.json();
           apiHeaders = { 'X-Gemmapod-Token': token };
-        } else {
-          console.warn('Token fetch returned', tokenRes.status, '— proceeding without auth');
         }
-      } catch (e) {
-        console.warn('Token fetch failed:', e);
-      }
+      } catch { /* no auth needed */ }
 
       renderNav();
       fetchStatus();
       fetchOllama();
-      loadRecentEvents();
+      refreshPods();
       connectSSE();
+
       setInterval(fetchStatus, 5000);
       setInterval(fetchOllama, 30000);
+      setInterval(refreshPods, 10000);
     }
 
     document.addEventListener('DOMContentLoaded', init);
-
-    function openQuitModal() {
-      document.getElementById('quitModal').classList.add('active');
-    }
-    function closeQuitModal() {
-      document.getElementById('quitModal').classList.remove('active');
-    }
-    async function confirmQuit() {
-      const btn = document.getElementById('quitConfirmBtn');
-      btn.disabled = true;
-      btn.textContent = 'Quitting…';
-      try {
-        await fetch('/api/v1/supervisor/shutdown', {
-          method: 'POST',
-          headers: apiHeaders,
-        });
-      } catch (e) {
-        // Server shuts down mid-response — expected.
-      }
-      document.body.innerHTML = `
-        <div class="farewell">
-          <strong>GemmaPod stopped.</strong>
-          <span>Safe to close this tab.</span>
-        </div>`;
-    }
   </script>
-
-  <div class="modal-overlay" id="quitModal">
-    <div class="modal">
-      <div class="modal-title">Shut down GemmaPod?</div>
-      <div class="modal-body">This stops the supervisor and all running pods. The dashboard will close.</div>
-      <div class="modal-actions">
-        <button class="modal-btn" onclick="closeQuitModal()">Cancel</button>
-        <button class="modal-btn danger" onclick="confirmQuit()" id="quitConfirmBtn">Quit GemmaPod</button>
-      </div>
-    </div>
-  </div>
 </body>
 </html>
