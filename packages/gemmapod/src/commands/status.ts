@@ -26,18 +26,20 @@ export async function statusCommand(): Promise<void> {
   const client = new HostClient(disc);
 
   try {
-    const r = await fetch(`http://127.0.0.1:${disc.port}/api/v1/ollama`, {
+    const r = await fetch(`http://127.0.0.1:${disc.port}/api/v1/models`, {
       headers: { "X-Gemmapod-Token": disc.token },
       signal: AbortSignal.timeout(3000),
     });
-    const data = (await r.json()) as { url: string; connected: boolean; models: string[] };
+    const data = (await r.json()) as { url: string; connected: boolean; models: string[]; format?: string };
     rows.push({
-      label: "Ollama",
+      label: data.format === "openai" ? "Provider" : "Ollama",
       ok: data.connected,
-      detail: data.connected ? `${data.url} (${data.models.length} models)` : `${data.url} not reachable`,
+      detail: data.connected
+        ? `${data.url} (${data.format ?? "unknown"}, ${data.models.length} model(s))`
+        : `${data.url} not reachable`,
     });
   } catch (e) {
-    rows.push({ label: "Ollama", ok: false, detail: (e as Error).message });
+    rows.push({ label: "Provider", ok: false, detail: (e as Error).message });
   }
 
   const pods = await client.listPods().catch(() => []);

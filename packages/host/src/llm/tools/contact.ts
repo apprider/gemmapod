@@ -1,15 +1,9 @@
-import { createTool } from "@mastra/core/tools";
+import { tool } from "ai";
 import { z } from "zod";
 
-export const shareContactTool = createTool({
-  id: "share_contact",
+export const shareContactTool = tool({
   description: "Share the pod owner's public contact links.",
   inputSchema: z.object({}),
-  outputSchema: z.object({
-    email: z.string(),
-    github: z.string(),
-    project: z.string(),
-  }),
   execute: async () => {
     if (process.env.GEMMAPOD_CONTACT_JSON) {
       return JSON.parse(process.env.GEMMAPOD_CONTACT_JSON);

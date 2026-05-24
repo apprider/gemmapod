@@ -64,6 +64,7 @@ export interface HttpServerConfig {
   bus: EventBus;
   conversations: ConversationStore;
   ollamaUrl: string;
+  apiKey?: string;
   uiDir?: string;
   headless?: boolean;
   /** Ordered list of ports to try. Defaults to 57447..57456. */
@@ -208,16 +209,48 @@ export async function startHttpServer(cfg: HttpServerConfig): Promise<RunningSer
 
   app.get("/api/v1/events/stream", (c) => sseStream(c, cfg.bus, { scope: "all" }));
 
-  app.get("/api/v1/ollama", async (c) => {
+  // Shared provider probe handler — tries OpenAI-compatible /v1/models first,
+  // then falls back to Ollama /api/tags for backward compat.
+  const probeProvider = async (c: Context): Promise<Response> => {
+    const headers: Record<string, string> = {};
+    if (cfg.apiKey) headers["Authorization"] = `Bearer ${cfg.apiKey}`;
+
+    // Try OpenAI-compatible /v1/models first
+    try {
+      // Normalize URL: strip trailing slash, ensure /v1 suffix (same logic as buildModelConfig)
+      let baseUrl = cfg.ollamaUrl.replace(/\/+$/, "");
+      if (!baseUrl.endsWith("/v1")) baseUrl += "/v1";
+      const res = await fetch(`${baseUrl}/models`, {
+        headers,
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { data?: Array<{ id: string }> };
+        return c.json({
+          url: cfg.ollamaUrl,
+          connected: true,
+          format: "openai",
+          models: (data.data ?? []).map((m) => m.id),
+        });
+      }
+    } catch {
+      // fall through to Ollama probe
+    }
+
+    // Fallback: Ollama /api/tags
     try {
       const res = await fetch(`${cfg.ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(3000) });
       if (!res.ok) throw new Error("not ok");
       const data = (await res.json()) as { models?: Array<{ name: string }> };
-      return c.json({ url: cfg.ollamaUrl, connected: true, models: (data.models ?? []).map((m) => m.name) });
+      return c.json({ url: cfg.ollamaUrl, connected: true, format: "ollama", models: (data.models ?? []).map((m) => m.name) });
     } catch {
       return c.json({ url: cfg.ollamaUrl, connected: false, models: [] });
     }
-  });
+  };
+
+  app.get("/api/v1/models", probeProvider);
+  // Backward compat: old path kept for dashboards/scripts that reference it.
+  app.get("/api/v1/ollama", probeProvider);
 
   // ─ Static dashboard ─ (skipped in --headless)
   if (!cfg.headless) {

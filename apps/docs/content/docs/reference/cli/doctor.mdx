@@ -17,7 +17,7 @@ before signing. Useful in CI to gate manifests before a deploy.
 Reports:
 
 - missing required fields (`name`, `system_prompt`, `model`)
-- transport block consistency (`[transport.webrtc]` requires both
+- transport block consistency (`[transport.dartc]` requires both
   `signal_url` and `pod_id`; `[transport.fallback]` requires `model`)
 - the resolved transport order
 
@@ -35,7 +35,7 @@ Does **not** sign or write any artefacts. Does not touch the network.
 ```sh
 gemmapod doctor pod.toml
 # pod.toml looks fine
-#   transport preferred: webrtc → fallback
+#   transport preferred: dartc → fallback
 ```
 
 A failure looks like:
@@ -43,7 +43,7 @@ A failure looks like:
 ```sh
 gemmapod doctor pod.toml
 # [doctor] missing required field: system_prompt
-# [doctor] transport.webrtc is configured but signal_url is empty
+# [doctor] transport.dartc is configured but signal_url is empty
 ```
 
 ## See also

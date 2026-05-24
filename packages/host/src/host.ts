@@ -18,6 +18,7 @@ const { version: ORIGIN_VERSION } = require("../package.json") as { version: str
 
 export interface HostConfig {
   ollamaUrl?: string;
+  apiKey?: string;
   uiDir?: string;
   headless?: boolean;
   discoveryPath?: string;
@@ -38,8 +39,9 @@ export class Host {
 
   constructor(cfg: HostConfig = {}) {
     this.cfg = {
-      ollamaUrl: cfg.ollamaUrl ?? process.env.OLLAMA_URL ?? "http://localhost:11434",
+      ollamaUrl: cfg.ollamaUrl ?? process.env.GEMMAPOD_PROVIDER_URL ?? process.env.OLLAMA_URL ?? "http://localhost:11434",
       headless: cfg.headless ?? false,
+      apiKey: cfg.apiKey ?? process.env.GEMMAPOD_API_KEY,
       uiDir: cfg.uiDir,
       discoveryPath: cfg.discoveryPath ?? DEFAULT_DISCOVERY_PATH,
       port: cfg.port,
@@ -48,6 +50,7 @@ export class Host {
     this.discoveryPath = this.cfg.discoveryPath!;
     const adapter: HostAdapter = {
       ollamaUrl: this.cfg.ollamaUrl,
+      apiKey: this.cfg.apiKey,
       emitEvent: (env: EventEnvelope) => this.bus.publish(env),
       conversationStore: () => this.conversations,
     };

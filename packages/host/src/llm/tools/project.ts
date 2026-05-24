@@ -1,15 +1,10 @@
-import { createTool } from "@mastra/core/tools";
+import { tool } from "ai";
 import { z } from "zod";
 
-export const showProjectTool = createTool({
-  id: "show_project",
+export const showProjectTool = tool({
   description: "Return a short project summary from the pod owner's portfolio.",
   inputSchema: z.object({
     project: z.string().optional().describe("Name of the project to summarize. Defaults to gemmapod."),
-  }),
-  outputSchema: z.object({
-    project: z.string(),
-    summary: z.string(),
   }),
   execute: async ({ project }) => {
     const proj = project ?? "gemmapod";

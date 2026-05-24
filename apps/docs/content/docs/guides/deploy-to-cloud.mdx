@@ -18,8 +18,8 @@ broker running `@gemmapod/signal` exposes a `POST /pods` endpoint that:
 ```sh
 curl -X POST -H 'Content-Type: text/html' \
   --data-binary @hello-pod.html \
-  https://cloud.gemmapod.com/pods
-# { "id":"AbC123XyZ_-Q", "url":"https://cloud.gemmapod.com/AbC123XyZ_-Q", "ownerPubkey":"…", "blobSize":987330 }
+  https://signal.gemmapod.com/pods
+# { "id":"AbC123XyZ_-Q", "url":"https://signal.gemmapod.com/AbC123XyZ_-Q", "ownerPubkey":"…", "blobSize":987330 }
 ```
 
 Share `url` with anyone. They open the link, the broker streams the
@@ -46,7 +46,7 @@ A malformed or unsigned blob never reaches the Registry's `putPod`.
 
 ## Public vs. self-hosted brokers
 
-The `cloud.gemmapod.com` endpoint is a courtesy. For production, run
+The `signal.gemmapod.com` endpoint is a courtesy. For production, run
 your own broker — same code, same `POST /pods` route:
 
 ```sh

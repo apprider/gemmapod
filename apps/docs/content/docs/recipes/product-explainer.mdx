@@ -32,9 +32,9 @@ unsure, call `search_kb` first.
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "wss://signal.acme.com/signal"   # self-hosted broker
 pod_id = "acme-explainer-2026q2"
 
@@ -63,7 +63,7 @@ description = "Book a 20-minute call with an Acme product specialist. Pass email
 - **Self-host the signaling broker** under your own domain so the
   prospect's browser dials `acme.com`, not `gemmapod.com`. See
   [self-host signaling](/docs/guides/self-host-signaling).
-- **Run the origin under launchd / systemd** with `OWNER_PUBKEY` set so
+- **Run the host under launchd / systemd** with `OWNER_PUBKEY` set so
   only your signed manifest can talk to your tools.
 - **Sign a fresh pod per quarter** with a new `pod_id` (e.g.
   `acme-explainer-2026q2`). Old pods stop chatting once you stop
@@ -73,4 +73,4 @@ description = "Book a 20-minute call with an Acme product specialist. Pass email
 
 - [Send a pod by email](/docs/guides/send-pod-by-email)
 - [Deploy to a stable URL](/docs/guides/deploy-to-cloud)
-- [Run your own origin](/docs/guides/run-own-host)
+- [Run your own host](/docs/guides/run-own-host)

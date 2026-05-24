@@ -20,9 +20,9 @@ You are…
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]   # advisory in v0.1; selector uses fixed order
+preferred = ["dartc", "fallback"]   # advisory in v0.1; selector uses fixed order
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "wss://signal.gemmapod.com/signal"
 pod_id = "my-pod"                # must match POD_ID on your Host
 
@@ -57,7 +57,7 @@ description = "Open a helpdesk ticket."
 
 | Field                                | Required | Notes                                                        |
 | ------------------------------------ | -------- | ------------------------------------------------------------ |
-| `name`                               | ✅        | Also the default `pod_id` if `[transport.webrtc].pod_id` is missing. |
+| `name`                               | ✅        | Also the default `pod_id` if `[transport.dartc].pod_id` is missing. |
 | `persona`                            | ✅        | One-line description used in A2A Agent Card.                 |
 | `system_prompt`                      | ✅        | Becomes the model's system message at runtime.               |
 | `model`                              | ✅        | Model name passed to the OpenAI-compat endpoint.             |

@@ -7,6 +7,8 @@ export interface StartOptions {
   headless?: boolean;
   uiDir?: string;
   port?: number;
+  providerUrl?: string;
+  apiKey?: string;
 }
 
 function envPort(): number | undefined {
@@ -34,7 +36,13 @@ export async function startCommand(opts: StartOptions): Promise<void> {
     console.log(`host starting (detached, pid ${child.pid}). Use 'gemmapod list' to check.`);
     return;
   }
-  const host = new Host({ headless: opts.headless, uiDir: opts.uiDir, port: effectivePort });
+  const host = new Host({
+    headless: opts.headless,
+    uiDir: opts.uiDir,
+    port: effectivePort,
+    ollamaUrl: opts.providerUrl ?? process.env.GEMMAPOD_PROVIDER_URL,
+    apiKey: opts.apiKey ?? process.env.GEMMAPOD_API_KEY,
+  });
   await host.start();
   if (opts.resume) {
     const resumed = await host.resumeFromStateFile();

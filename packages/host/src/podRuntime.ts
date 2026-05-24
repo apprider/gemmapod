@@ -28,9 +28,10 @@ import {
 import WebSocket from "ws";
 import { RTCPeerConnection } from "node-datachannel/polyfill";
 import { createRequire } from "node:module";
+import { streamText } from "ai";
 import { buildToolRuntime, type PodEventsConfig, type VerifiedPodManifest } from "./toolRuntime.js";
-import { createMastra } from "./mastra/index.js";
-import { buildCompanionTools } from "./mastra/tools/index.js";
+import { createLanguageModel, buildAgentTools, buildSystemPrompt } from "./llm/index.js";
+import { buildCompanionTools } from "./llm/tools/index.js";
 import type { HostAdapter } from "./hostAdapter.js";
 import type { ChatEvent, PodLifecycleEvent } from "./events.js";
 
@@ -720,7 +721,7 @@ export class PodRuntime {
         role: "assistant",
       }, { stream: true });
 
-      // ── Mastra-powered agent streaming ──
+      // ── AI SDK-powered streaming ──
       const systemPrompt =
         toolRuntime.manifest?.system_prompt ||
         this.config.manifest.systemPrompt ||
@@ -731,54 +732,49 @@ export class PodRuntime {
         await session.sendUiEvent(event, { stream: true });
       };
 
-      const mastra = createMastra({
-        ollamaUrl: this.adapter.ollamaUrl,
-        model: modelToUse,
+      const streamConfig = {
         systemPrompt,
+        model: modelToUse,
+        ollamaUrl: this.adapter.ollamaUrl,
+        apiKey: this.adapter.apiKey,
         manifest: toolRuntime.manifest,
         toolRuntime,
         sendUiEvent: sendUiEventForAgent,
         uiTools: buildCompanionTools(sendUiEventForAgent),
-      });
+      };
 
-      const agent = mastra.getAgent("gemmapod-agent");
+      const model = createLanguageModel(streamConfig.model, streamConfig.ollamaUrl, streamConfig.apiKey);
+      const tools = buildAgentTools(streamConfig);
+      const system = buildSystemPrompt(streamConfig);
 
-      // Convert messages to Mastra format (filter out system since it's in instructions)
-      const mastraMessages = conversationMessages.map((m) => ({
-        role: m.role as "user" | "assistant" | "system",
+      const aiMessages = conversationMessages.map((m) => ({
+        role: m.role as "user" | "assistant",
         content: m.content,
       }));
 
-      console.log(`[host] calling agent.stream() with ${mastraMessages.length} messages`);
-      const response = await agent.stream(mastraMessages);
-      console.log(`[host] agent.stream() returned, keys: ${Object.keys(response).join(", ")}`);
+      console.log(`[host] calling streamText() with ${aiMessages.length} messages, model=${modelToUse}`);
+      const response = await streamText({
+        model,
+        system,
+        messages: aiMessages,
+        tools,
+        abortSignal: abortController.signal,
+      });
+      console.log(`[host] streamText() returned`);
 
       let assistantContent = "";
       let chunkCount = 0;
+      // Accumulate reasoning content as a fallback if the model produces
+      // reasoning but no text (common with reasoning-focused models).
+      let reasoningContent = "";
+      // Track whether fullStream was available; if so, textStream is redundant
+      // and may hang if the model produced only tool calls (no text).
+      let fullStreamConsumed = false;
 
-      // ── Strategy 1: try textStream (simplest text-only stream) ──
-      if (response.textStream) {
-        console.log(`[host] using textStream for reading`);
-        const textReader = response.textStream.getReader();
-        try {
-          while (true) {
-            if (abortController.signal.aborted) break;
-            const { done, value } = await textReader.read();
-            if (done) break;
-            if (value) {
-              chunkCount++;
-              assistantContent += value;
-              await streamDelta(session, conversationId, runId, messageId, value, chunkCount);
-            }
-          }
-        } finally {
-          textReader.releaseLock();
-        }
-      }
-
-      // ── Strategy 2: fallback to fullStream if textStream yielded nothing ──
-      if (chunkCount === 0 && response.fullStream) {
-        console.log(`[host] textStream empty, falling back to fullStream`);
+      // ── Strategy 1: use fullStream (handles text, tool calls, and reasoning) ──
+      if (response.fullStream) {
+        fullStreamConsumed = true;
+        console.log(`[host] using fullStream for reading`);
         const reader = response.fullStream.getReader();
         try {
           while (true) {
@@ -788,12 +784,13 @@ export class PodRuntime {
 
             if (value && typeof value === "object") {
               const chunk = value as any;
-              console.log(`[host] fullStream chunk type=${chunk.type}`);
 
               if (chunk.type === "text-delta" && chunk.textDelta) {
                 chunkCount++;
                 assistantContent += chunk.textDelta;
                 await streamDelta(session, conversationId, runId, messageId, chunk.textDelta, chunkCount);
+              } else if (chunk.type === "reasoning-delta" && chunk.textDelta) {
+                reasoningContent += chunk.textDelta;
               } else if (chunk.type === "tool-call") {
                 console.log(`[host] tool call: ${chunk.toolName}`);
                 this.emitConversationEvent(peerId, {
@@ -837,6 +834,28 @@ export class PodRuntime {
         }
       }
 
+      // ── Strategy 2: fallback to textStream only if fullStream was not available at all.
+      // If fullStream was present but produced no text (model only called tools),
+      // textStream would also be empty/may hang, so skip it. ──
+      if (chunkCount === 0 && !fullStreamConsumed && response.textStream) {
+        console.log(`[host] fullStream unavailable, falling back to textStream`);
+        const textReader = response.textStream.getReader();
+        try {
+          while (true) {
+            if (abortController.signal.aborted) break;
+            const { done, value } = await textReader.read();
+            if (done) break;
+            if (value) {
+              chunkCount++;
+              assistantContent += value;
+              await streamDelta(session, conversationId, runId, messageId, value, chunkCount);
+            }
+          }
+        } finally {
+          textReader.releaseLock();
+        }
+      }
+
       // ── Strategy 3: fallback to response.text promise ──
       if (chunkCount === 0 && response.text) {
         console.log(`[host] streams empty, falling back to response.text promise`);
@@ -856,6 +875,14 @@ export class PodRuntime {
       }
 
       console.log(`[host] chat done (chunks: ${chunkCount}, content length: ${assistantContent.length})`);
+
+      // ── Strategy 4: fallback to reasoning content ──
+      if (chunkCount === 0 && reasoningContent) {
+        console.log(`[host] reasoning fallback: using ${reasoningContent.length} chars of reasoning as response`);
+        chunkCount = 1;
+        assistantContent = reasoningContent;
+        await streamDelta(session, conversationId, runId, messageId, reasoningContent, 1);
+      }
 
       if (chunkCount === 0) {
         console.warn(`[host] WARNING: zero chunks received from model. All streaming strategies failed.`);
@@ -929,7 +956,7 @@ export class PodRuntime {
       // Chat completed without throwing — clear any prior recoverable error.
       this.clearLastError();
     } catch (e) {
-      console.error(`[host] mastra agent failed:`, e);
+      console.error(`[host] AI SDK stream failed:`, e);
       if (e instanceof Error) {
         console.error(`[host] error name: ${e.name}, message: ${e.message}`);
         console.error(`[host] error stack: ${e.stack}`);

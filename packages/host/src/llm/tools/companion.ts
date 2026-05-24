@@ -1,4 +1,4 @@
-import { createTool } from "@mastra/core/tools";
+import { tool } from "ai";
 import { z } from "zod";
 import type { SendUiEventFn } from "./ui-events.js";
 
@@ -9,17 +9,21 @@ import type { SendUiEventFn } from "./ui-events.js";
  */
 export function buildCompanionTools(sendUiEvent: SendUiEventFn) {
   return {
-    react_companion: createTool({
-      id: "react_companion",
+    react_companion: tool({
       description:
         "Update the 3D companion's mood, expression, stage position, and speech text. Use this to make the companion feel alive — e.g. set mood to 'thinking' while working, 'happy' when done, 'presenting' when showing results.",
       inputSchema: z.object({
-        mood: z.enum(["walking", "connecting", "listening", "thinking", "presenting", "happy", "fallback"]).optional(),
+        mood: z
+          .enum(["walking", "connecting", "listening", "thinking", "presenting", "happy", "fallback"])
+          .catch("listening")
+          .optional(),
         stage: z.enum(["center", "peek", "presenting-left"]).optional(),
-        expression: z.enum(["neutral", "happy", "muted", "talking", "thinking"]).optional(),
+        expression: z
+          .enum(["neutral", "happy", "muted", "talking", "thinking", "smiling", "curious", "excited", "surprised"])
+          .catch("neutral")
+          .optional(),
         text: z.string().optional().describe("What the companion says (shown as a speech bubble)."),
       }),
-      outputSchema: z.object({ ok: z.boolean() }),
       execute: async ({ mood, stage, expression, text }) => {
         await sendUiEvent({
           type: "CUSTOM",
@@ -36,14 +40,12 @@ export function buildCompanionTools(sendUiEvent: SendUiEventFn) {
       },
     }),
 
-    say_companion: createTool({
-      id: "say_companion",
+    say_companion: tool({
       description:
         "Make the 3D companion speak a specific line. Shorthand for react_companion with expression='talking'. Use for short announcements or reactions.",
       inputSchema: z.object({
         text: z.string().describe("The line the companion should speak."),
       }),
-      outputSchema: z.object({ ok: z.boolean() }),
       execute: async ({ text }) => {
         await sendUiEvent({
           type: "CUSTOM",

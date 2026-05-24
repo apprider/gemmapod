@@ -35,7 +35,7 @@ parameter narrows to the matching event payload.
 | `transport.ready`    | A transport opened. Payload `transport` names which one.                  |
 | `transport.updated`  | Internal transport object mutated (fallback state flipped, etc.).         |
 | `transport.fallback` | Selector fell through. Payload: `{ from, to, reason }`.                   |
-| `transport.webrtc`   | Stage events from the WebRTC ladder (signaling open, hello, …).           |
+| `transport.dartc`   | Stage events from the WebRTC ladder (signaling open, hello, …).           |
 | `a2a.card`           | An A2A Agent Card was discovered (over `a2a.discovery` or via `CUSTOM name="a2a.card"`). |
 | `ui.event`           | A verified `DartcUiEvent`. Payload: `{ event: DartcUiEvent }`.            |
 | `chat.history`       | Chat history changed (after `stream`/`send`/`clear`/`setHistory`/`MESSAGES_SNAPSHOT`). |

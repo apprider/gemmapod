@@ -36,9 +36,11 @@ program
   )
   .option("--port <n>", "host port to use when starting a new one", (v) => parseInt(v, 10))
   .option("--once", "fail fast if signaling doesn't connect within 10s (CI mode)")
-  .option("--model <name>", "Ollama model override (skips the interactive picker)")
-  .action((arg: string, opts: { port?: number; once?: boolean; model?: string }) =>
-    runCommand({ podPathOrToml: arg, port: opts.port, once: opts.once, model: opts.model }).catch(fail),
+  .option("--model <name>", "Model to use (default: from pod.toml or gemma4:e4b)")
+  .option("--provider-url <url>", "OpenAI-compatible provider URL (default: http://localhost:11434)")
+  .option("--api-key <key>", "API key for the provider (not needed for local Ollama)")
+  .action((arg: string, opts: { port?: number; once?: boolean; model?: string; providerUrl?: string; apiKey?: string }) =>
+    runCommand({ podPathOrToml: arg, port: opts.port, once: opts.once, model: opts.model, providerUrl: opts.providerUrl, apiKey: opts.apiKey }).catch(fail),
   );
 
 program
@@ -80,8 +82,10 @@ program
   .option("--headless", "Do not serve a dashboard UI")
   .option("--ui-dir <path>", "Serve a custom dashboard from this directory")
   .option("--port <n>", "Host port (default tries 57447..57456)", (v) => parseInt(v, 10))
+  .option("--provider-url <url>", "OpenAI-compatible provider URL (default: http://localhost:11434)")
+  .option("--api-key <key>", "API key for the provider (not needed for local Ollama)")
   .description("Start the Host (with no pods).")
-  .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; uiDir?: string; port?: number }) =>
+  .action((opts: { detach?: boolean; resume?: boolean; headless?: boolean; uiDir?: string; port?: number; providerUrl?: string; apiKey?: string }) =>
     startCommand(opts),
   );
 

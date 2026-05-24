@@ -7,7 +7,7 @@ The thesis: instead of filling out a form, your agent goes to the other
 party's site and makes the deal. The pod carries your persona + a
 **signed allow-list of terms** you're willing to accept. The other side
 agrees through the same chat surface; the audit log lives in the
-origin's signed `gemmapod.ui.event` stream.
+host's signed `gemmapod.ui.event` stream.
 
 This is the most speculative recipe in the catalogue — it requires
 infrastructure that doesn't fully exist yet, primarily for the
@@ -32,9 +32,9 @@ exact terms when confirming.
 """
 
 [transport]
-preferred = ["webrtc"]
+preferred = ["dartc"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "wss://negotiator.example.com/signal"
 pod_id = "raj-negotiator-q2"
 

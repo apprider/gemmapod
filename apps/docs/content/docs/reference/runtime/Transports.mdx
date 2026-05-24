@@ -15,7 +15,7 @@ description: The three shipped transports + how to inspect them via the runtime.
 
 `selectTransport(config)` tries them in fixed order:
 
-1. **`webrtc`** if `config.transport.webrtc` is set. Wait for the data
+1. **`webrtc`** if `config.transport.dartc` is set. Wait for the data
    channel to open.
 2. **`fallback`** if `config.transport.fallback` is set **and**
    `navigator.gpu` exists. Returned **unprepared** — the host must call
@@ -35,7 +35,7 @@ runtime.transport.status;          // "idle" | "connecting" | "ready" | "error" 
 runtime.transport.name;            // "webrtc" | "fallback" | "direct"
 runtime.transport.trace;           // string[] of attempts that failed
 runtime.transport.error;           // last error message
-runtime.transport.webrtcEvents;    // stage events from the WebRTC ladder
+runtime.transport.dartcEvents;    // stage events from the WebRTC ladder
 runtime.getTransport();            // the live Transport instance
 ```
 

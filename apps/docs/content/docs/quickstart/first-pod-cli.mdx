@@ -57,9 +57,9 @@ Briefly explain what you are when asked.
 """
 
 [transport]
-preferred = ["webrtc", "fallback"]
+preferred = ["dartc", "fallback"]
 
-[transport.webrtc]
+[transport.dartc]
 signal_url = "wss://signal.gemmapod.com/signal"
 pod_id = "hello-pod"
 
@@ -78,8 +78,7 @@ The `signal_url` can point at:
 
 ```sh
 pnpm dlx @gemmapod/toolkit doctor pod.toml
-# pod.toml looks fine
-#   transport preferred: webrtc → fallback
+# pod.toml looks fine  # transport preferred: dartc → fallback
 ```
 
 ## Step 5. Build the pod
@@ -88,8 +87,7 @@ pnpm dlx @gemmapod/toolkit doctor pod.toml
 pnpm dlx @gemmapod/toolkit build pod.toml --key owner.key --out hello-pod.html
 # wrote hello-pod.html (964.2 KB)
 #   pod id:  hello-pod
-#   signer:  3b3bca711bee628f…
-#   transport preferred: webrtc → fallback
+#   signer:  3b3bca711bee628f…  # transport preferred: dartc → fallback
 ```
 
 You now have a **964 KB self-contained HTML file**. The CLI also
@@ -124,8 +122,8 @@ What happens:
   ```sh
   curl -X POST -H 'Content-Type: text/html' \
     --data-binary @hello-pod.html \
-    https://cloud.gemmapod.com/pods
-  # => {"id":"AbC123XyZ_-Q","url":"https://cloud.gemmapod.com/AbC123XyZ_-Q","ownerPubkey":"…"}
+    https://signal.gemmapod.com/pods
+  # => {"id":"AbC123XyZ_-Q","url":"https://signal.gemmapod.com/AbC123XyZ_-Q","ownerPubkey":"…"}
   ```
 
   Now anyone with that URL can chat with the pod. The signature is

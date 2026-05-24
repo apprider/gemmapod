@@ -9,6 +9,8 @@ export interface RunOptions {
   port?: number;
   once?: boolean;
   model?: string;
+  providerUrl?: string;
+  apiKey?: string;
 }
 
 function envPort(): number | undefined {
@@ -35,8 +37,12 @@ export async function runCommand(opts: RunOptions): Promise<void> {
     return;
   }
   const { Host } = await import("@gemmapod/host/host");
-  const effectivePort = opts.port ?? envPort();
-  const host = new Host({ port: effectivePort });
+  const effectivePort = opts.port ?? envPort();    
+  const host = new Host({
+      port: effectivePort,
+      ollamaUrl: opts.providerUrl ?? process.env.GEMMAPOD_PROVIDER_URL,
+      apiKey: opts.apiKey ?? process.env.GEMMAPOD_API_KEY,
+    });
   await host.start();
   await host.addPodFromDir(podDir, { model });
   log.success(`pod started — model: ${model}`);

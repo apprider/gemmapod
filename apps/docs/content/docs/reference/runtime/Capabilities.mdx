@@ -22,7 +22,7 @@ Default grants:
 | ------------------------------ | --------- | ----------------- | ---------------------------------------- |
 | `ui.render`                    | ✅        | ❌                 | Only the full shim ships the Preact widget. |
 | `storage.local`                | ✅        | ✅                 | `localStorage` is available.             |
-| `transport.webrtc`             | ✅        | ✅                 | WebRTC DataChannel transport available.  |
+| `transport.dartc`             | ✅        | ✅                 | WebRTC DataChannel transport available.  |
 | `transport.direct`             | ✅        | ✅                 | HTTP transport available.                |
 | `transport.browser-fallback`   | ✅        | ✅                 | WebGPU + transformers.js available (subject to `navigator.gpu`). |
 
@@ -35,7 +35,7 @@ believes is available.
 
 ```ts
 runtime.capabilities.list();
-// ["storage.local", "transport.browser-fallback", "transport.direct", "transport.webrtc", "ui.render"]
+// ["storage.local", "transport.browser-fallback", "transport.direct", "transport.dartc", "ui.render"]
 
 runtime.capabilities.has("transport.browser-fallback");
 // true (if navigator.gpu was detected)

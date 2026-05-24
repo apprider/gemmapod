@@ -153,7 +153,7 @@ The visitor opens the `.html`. The inlined `<script>` calls
 
 `selectTransport(config)`:
 
-1. **WebRTC first.** Open a WebSocket to `transport.webrtc.signalUrl`.
+1. **WebRTC first.** Open a WebSocket to `transport.dartc.signalUrl`.
    Wait for the data channel labelled `dartc.v0` to open. If the broker
    reports the Host as offline, drop through.
 2. **Fallback.** Construct (but do not prepare) a `FallbackTransport`.

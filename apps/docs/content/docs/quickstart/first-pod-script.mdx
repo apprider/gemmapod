@@ -15,7 +15,7 @@ description: One CDN script, one div, one `mountPod` call. Works in any page you
     systemPrompt: "Be terse.",
     model: "gemma4:e4b",
     transport: {
-      webrtc: {
+      dartc: {
         signalUrl: "wss://signal.gemmapod.com/signal",
         podId: "your-pod-id",
       },
@@ -85,7 +85,7 @@ runtime.events.on("ui.event", ({ event }) => {
    inlined boot snippet; everything else can be locked down.
 4. **Point `signalUrl` at your own broker** — either
    [self-hosted](/docs/guides/self-host-signaling) or the public
-   `cloud.gemmapod.com`.
+   `signal.gemmapod.com`.
 5. **Call `destroy()`** on route change in SPAs.
 
 ## What's next

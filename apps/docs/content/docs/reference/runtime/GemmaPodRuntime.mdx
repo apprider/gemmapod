@@ -30,7 +30,7 @@ interface GemmaPodRuntime {
 | Field             | Description                                                       |
 | ----------------- | ----------------------------------------------------------------- |
 | `id`              | Unique runtime instance id. Stable for the lifetime of this runtime. |
-| `podId`           | The pod id from the verified manifest (`name`, or `transport.webrtc.podId` if set). |
+| `podId`           | The pod id from the verified manifest (`name`, or `transport.dartc.podId` if set). |
 | `conversationId`  | Stable durable id for this thread. Persists across browser refreshes via `localStorage`. |
 | `manifest`        | The resolved `PodConfig` the runtime is using. Packed pods construct this from a verified signed manifest in `boot.ts`; embedders that call `mountPod`/`create` directly supply their own. |
 | `transport`       | Live transport state — `status`, `name`, `trace` of failed transports, `webrtcEvents` stages. |

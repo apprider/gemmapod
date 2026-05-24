@@ -11,7 +11,7 @@ the one-time model download).
 ## When the fallback is used
 
 The transport selector tries `webrtc` first. If WebRTC can't connect
-(origin offline, NAT-blocked, manifest has no `transport.webrtc`), and
+(host offline, NAT-blocked, manifest has no `transport.dartc`), and
 the manifest declares a `transport.fallback`, **and** the browser
 exposes `navigator.gpu`, the runtime returns a `FallbackTransport` —
 **unprepared**.
