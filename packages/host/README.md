@@ -23,10 +23,10 @@ them.
    present, the Host verifies it with the same Rust/WASM core used by
    the browser, replaces the caller-provided system prompt with the signed
    prompt, and exposes only locally-registered tools whose names appear in
-   the signed manifest. It then forwards to
-   `${OLLAMA_URL}/v1/chat/completions` (OpenAI-compatible) and streams the
-   response back as signed `gemmapod.chat.delta` envelopes followed by
-   `gemmapod.chat.done`.
+   the signed manifest. It then streams the response back via the
+   **Vercel AI SDK** (`streamText`) against an OpenAI-compatible endpoint
+   (`${OLLAMA_URL}/v1/chat/completions`) and sends the result as signed
+   `gemmapod.chat.delta` envelopes followed by `gemmapod.chat.done`.
 
 The browser shim sends a stable pod-scoped `conversation_id` in
 `dartc.hello` and `gemmapod.chat.request`. The Host persists conversation
@@ -114,6 +114,47 @@ rebuild the native WebRTC binding:
 pnpm --filter @gemmapod/host rebuild node-datachannel
 ```
 
+## Programmatic usage
+
+You can embed the Host in your own Node.js script:
+
+```ts
+import { Host, startDaemon } from "@gemmapod/host";
+
+// Option A: use the Host class directly
+const host = new Host({ ollamaUrl: "http://localhost:11434" });
+await host.start();
+const podId = await host.addPodFromDir("./my-pod");
+console.log(`Pod ${podId} running at http://localhost:${host.port()}`);
+
+// Later:
+await host.shutdown();
+
+// Option B: convenience helper
+const { shutdown } = await startDaemon({
+  ollamaUrl: "http://localhost:11434",
+  podDir: "./my-pod",
+  port: 57500,
+});
+
+// Later:
+await shutdown();
+```
+
+The `Host` class exposes:
+
+| Member | Description |
+|--------|-------------|
+| `new Host(config)` | Create a Host with optional `ollamaUrl`, `apiKey`, `port`, `headless`, `uiDir`, `discoveryPath`. |
+| `host.start()` | Boot the HTTP server, acquire discovery lock, register signal handlers. |
+| `host.addPodFromDir(dir, overrides?)` | Load a `pod.toml` directory and register the pod with the signaling broker. Returns the pod id. |
+| `host.resumeFromStateFile()` | Re-register previously running pods from the state file. |
+| `host.shutdown()` | Gracefully stop all pods, close the HTTP server, release discovery. |
+| `host.port()` | The loopback port the dashboard is listening on. |
+| `host.bus` | `EventBus` — subscribe to host/pod lifecyle events. |
+| `host.conversations` | `ConversationStore` — in-memory or SQLite conversation history. |
+| `host.registry` | `PodRegistry` — all registered pod runtimes. |
+
 ## Local development
 
 ```sh
@@ -133,6 +174,7 @@ Process-level (Host itself):
 | `OLLAMA_URL`              | `http://localhost:11434`      | Where to proxy chat requests.                                            |
 | `GEMMAPOD_HOST_DB`        | `~/.gemmapod/host.sqlite`     | SQLite path for conversation memory.                                     |
 | `GEMMAPOD_CONTACT_JSON`   | unset                         | JSON returned by the built-in `share_contact` tool.                      |
+| `GEMMAPOD_API_KEY`        | unset                         | Optional API key for the OpenAI-compatible provider.                     |
 
 Per-pod (in each pod's `pod.toml`):
 
@@ -158,9 +200,63 @@ The built-in local tools are:
 | `show_project`     | Returns a short project summary. |
 | `package_demo_pod` | Returns instructions for building/deploying a demo pod. |
 
+### Adding custom tools
+
+The Host uses the **Vercel AI SDK** (`ai` package) for tool definitions.
+Custom tools are built with `tool()` from `ai` and `zod` for input schema
+validation.
+
+```ts
+import { tool } from "ai";
+import { z } from "zod";
+
+const myWeatherTool = tool({
+  description: "Get the current weather for a location.",
+  inputSchema: z.object({
+    location: z.string().describe("City name, e.g. 'London'"),
+    units: z.enum(["celsius", "fahrenheit"]).optional(),
+  }),
+  execute: async ({ location, units }) => {
+    // Call your weather API and return a result
+    return { temperature: 22, conditions: "sunny", location };
+  },
+});
+```
+
+To register a tool with the Host so it's available to the AI agent,
+pass it in the `tools` parameter when constructing the streaming config:
+
+```ts
+import { streamText } from "ai";
+import { createLanguageModel, buildAgentTools } from "@gemmapod/host";
+
+// Tools are composed automatically from:
+// - Local tools (share_contact, show_project, package_demo_pod)
+// - Manifest-signed tools (from the signed pod manifest)
+// - UI event tools (show_presentation, set_state, send_custom_event)
+// - Companion tools (react_companion, say_companion — opt-in)
+
+const model = createLanguageModel("gemma4:e4b", "http://localhost:11434");
+const tools = buildAgentTools({
+  systemPrompt: "You are a helpful assistant.",
+  model: "gemma4:e4b",
+  ollamaUrl: "http://localhost:11434",
+  manifest: verifiedManifest,
+  toolRuntime: myToolRuntime,
+  sendUiEvent: mySendUiEventFn,
+});
+
+const response = await streamText({
+  model,
+  system: mySystemPrompt,
+  messages: [{ role: "user", content: "Hello!" }],
+  tools,
+});
+```
+
 ### UI event tools (Host-provided)
 
-The Host also ships **UI event tools** that emit DARTC `CUSTOM` events
+The Host ships **UI event tools** that emit DARTC `CUSTOM` events
 to drive the visitor's UI. These are registered by the Host, not declared
 in the manifest:
 
@@ -169,16 +265,29 @@ in the manifest:
 | **Generic** (auto-registered) | `show_presentation`, `set_state`, `send_custom_event` | Work for any host |
 | **Companion** (opt-in) | `react_companion`, `say_companion` | For hosts with a 3D avatar |
 
-Generic tools are auto-registered when you provide a `sendUiEvent` callback.
-Companion tools must be passed explicitly via `uiTools: buildCompanionTools(...)`.
+Generic UI tools are built with `buildUiEventTools(sendUiEvent)` and
+auto-registered when you provide a `sendUiEvent` callback.
+Companion tools are built with `buildCompanionTools(sendUiEvent)` and
+must be passed explicitly via the `uiTools` config option.
 
 ```ts
-import { createMastra, buildCompanionTools } from "@gemmapod/host";
+import { tool } from "ai";
+import { z } from "zod";
+import { buildCompanionTools } from "@gemmapod/host";
 
-const mastra = createMastra({
+const sendUiEvent = async (event) => {
+  // Send a DARTC ui.event envelope to the visitor
+  await session.sendUiEvent(event, { stream: true });
+};
+
+// Companion tools are opt-in:
+const uiTools = buildCompanionTools(sendUiEvent);
+
+// They are passed to buildAgentTools via uiTools:
+const tools = buildAgentTools({
   // ...
-  sendUiEvent: mySendUiEvent,
-  uiTools: buildCompanionTools(mySendUiEvent), // opt-in
+  sendUiEvent,
+  uiTools, // includes react_companion, say_companion
 });
 ```
 

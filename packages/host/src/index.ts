@@ -14,6 +14,18 @@ export { Host } from "./host.js";
 export type { HostConfig } from "./host.js";
 export type { DiscoveryRecord } from "./discovery.js";
 
+// LLM agent utilities (Vercel AI SDK helpers)
+export {
+  createLanguageModel,
+  buildAgentTools,
+  buildSystemPrompt,
+} from "./llm/index.js";
+export type { PodAgentConfig } from "./llm/index.js";
+
+// Tool builders
+export { buildCompanionTools, buildUiEventTools } from "./llm/tools/index.js";
+export type { SendUiEventFn } from "./llm/tools/ui-events.js";
+
 export interface DaemonConfig {
   ollamaUrl: string;
   /** Optional pod directory to register immediately on boot. */

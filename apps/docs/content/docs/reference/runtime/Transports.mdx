@@ -7,7 +7,7 @@ description: The three shipped transports + how to inspect them via the runtime.
 
 | Transport     | Source                                                                                                  | When it's used                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `webrtc`      | [`packages/shim/src/transports/webrtc.ts`](https://github.com/apprider/gemmapod/blob/main/packages/shim/src/transports/webrtc.ts) | Primary. DARTC over a WebRTC DataChannel labelled `dartc.v0`.   |
+| `dartc`      | [`packages/shim/src/transports/webrtc.ts`](https://github.com/apprider/gemmapod/blob/main/packages/shim/src/transports/webrtc.ts) | Primary. DARTC over a WebRTC DataChannel labelled `dartc.v0`.   |
 | `fallback`    | [`packages/shim/src/transports/fallback.ts`](https://github.com/apprider/gemmapod/blob/main/packages/shim/src/transports/fallback.ts) | Owner offline / no WebRTC. WebGPU + transformers.js + Gemma 4. |
 | `direct`      | [`packages/shim/src/transports/direct.ts`](https://github.com/apprider/gemmapod/blob/main/packages/shim/src/transports/direct.ts) | Dev convenience. HTTP straight to a local Ollama.               |
 
@@ -15,7 +15,7 @@ description: The three shipped transports + how to inspect them via the runtime.
 
 `selectTransport(config)` tries them in fixed order:
 
-1. **`webrtc`** if `config.transport.dartc` is set. Wait for the data
+1. **`dartc`** if `config.transport.dartc` is set. Wait for the data
    channel to open.
 2. **`fallback`** if `config.transport.fallback` is set **and**
    `navigator.gpu` exists. Returned **unprepared** — the host must call
@@ -32,7 +32,7 @@ The selector throws if none succeed; the trace of failures is on
 
 ```ts
 runtime.transport.status;          // "idle" | "connecting" | "ready" | "error" | "destroyed"
-runtime.transport.name;            // "webrtc" | "fallback" | "direct"
+runtime.transport.name;            // "dartc" | "fallback" | "direct"
 runtime.transport.trace;           // string[] of attempts that failed
 runtime.transport.error;           // last error message
 runtime.transport.dartcEvents;    // stage events from the WebRTC ladder
@@ -45,7 +45,7 @@ For a compact one-liner snapshot suitable for status badges or logs:
 import { quickTransportStatus } from "@gemmapod/embed/runtime";
 
 console.log(quickTransportStatus(runtime));
-// { phase: "ready", transportName: "webrtc", detail: "via webrtc" }
+// { phase: "ready", transportName: "dartc", detail: "via dartc" }
 ```
 
 (`quickTransportStatus` is also exposed on the IIFE global as

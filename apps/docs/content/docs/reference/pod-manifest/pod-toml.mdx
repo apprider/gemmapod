@@ -61,7 +61,7 @@ description = "Open a helpdesk ticket."
 | `persona`                            | ✅        | One-line description used in A2A Agent Card.                 |
 | `system_prompt`                      | ✅        | Becomes the model's system message at runtime.               |
 | `model`                              | ✅        | Model name passed to the OpenAI-compat endpoint.             |
-| `[transport]` block + at least one subblock | ✅ | At least one of `webrtc`, `fallback`, `direct` must be set. |
+| `[transport]` block + at least one subblock | ✅ | At least one of `dartc`, `fallback`, `direct` must be set. |
 | `[[tools]]` entries                  | ❌        | Each one allows the model to call a tool by that name (if the origin implements it). |
 
 ## `owner_pubkey` is auto-filled

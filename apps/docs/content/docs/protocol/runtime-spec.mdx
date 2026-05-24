@@ -216,7 +216,7 @@ Shipped event surface (`packages/shim/src/runtime/events.ts`):
 | `transport.connecting` | Connection attempt started (`transport` is `"auto"` for the multi-transport selector). |
 | `transport.ready` | A transport opened and is ready to chat. |
 | `transport.updated` | Internal transport object mutated (e.g. fallback `state` flipped) — UIs poll-driven before this can rerender on a single event. |
-| `transport.fallback` | Selector fell through from `from` to `to` (e.g. `webrtc` → `fallback`). |
+| `transport.fallback` | Selector fell through from `from` to `to` (e.g. `dartc` → `fallback`). |
 | `transport.dartc` | Stage events from the WebRTC connection ladder (signaling open, hello, etc.). |
 | `a2a.card` | A2A Agent Card discovered (over `a2a.discovery` or via `CUSTOM name="a2a.card"`). |
 | `ui.event` | A verified `DartcUiEvent` (run lifecycle, text message, tool call, state, activity, custom, raw). |
@@ -467,13 +467,13 @@ interface RuntimeTransport {
 
 Current shipped transports (`packages/shim/src/transports/`):
 
-- `webrtc`: DARTC over WebRTC DataChannel (`dartc.v0`) via cloud signaling
+- `dartc`: DARTC over WebRTC DataChannel (`dartc.v0`) via cloud signaling
 - `fallback`: in-browser local model via transformers.js + WebGPU
 - `direct`: local HTTP endpoint for development
 
 Selector behavior (`selectTransport`):
 
-1. Try `webrtc` if configured. Wait for the data channel to open.
+1. Try `dartc` if configured. Wait for the data channel to open.
 2. On failure, return `fallback` if it's configured **and** `navigator.gpu`
    exists. The fallback is returned **unprepared** — UIs must call
    `prepare()` on a user gesture.
@@ -546,7 +546,7 @@ Preact-bearing browser adapter.
     systemPrompt: "You take orders and maintain a cart.",
     model: "gemma4:e4b",
     transport: {
-      webrtc: {
+      dartc: {
         signalUrl: "wss://signal.gemmapod.com/signal",
         podId: "restaurant-demo",
       },

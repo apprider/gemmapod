@@ -34,9 +34,9 @@ The WASM core is inlined as a `data:application/wasm;base64` URL inside each bro
   failed signature, then **`mountPod(..., { fallbackUi: "default" })`** so packed blobs include the default WebGPU host UI when fallback is configured.
 - **`src/core.ts`** — thin TypeScript wrapper over the WASM bindings.
 - **`src/transports/`** — `direct` (HTTP to local Ollama),
-  `webrtc` (DARTC v0.2 over a P2P data channel via the cloud signaling broker),
+  `dartc` (DARTC v0.2 over a P2P data channel via the cloud signaling broker),
   `fallback` (in-browser Gemma 4 via transformers.js + WebGPU).
-  `index.ts` walks a fixed order: `webrtc → fallback → direct`, using
+  `index.ts` walks a fixed order: `dartc → fallback → direct`, using
   whichever blocks are present in the manifest. The `[transport].preferred`
   list in `pod.toml` is currently advisory only.
 - **`src/ui.tsx`** — Preact chat widget only (rendezvous + transcript + composer). It does not render the in-browser model download / prepare flow.
@@ -75,7 +75,7 @@ Use **`GemmaPod.mapDartcUiEventToAgUi(event)`** to adapt discriminators to
 
 The shipped capability registry is a simple string set
 (`has`/`list`/`grant`/`revoke`). Default grants: `storage.local`,
-`transport.webrtc`, `transport.direct`, `transport.browser-fallback`; the
+`transport.dartc`, `transport.direct`, `transport.browser-fallback`; the
 full shim additionally grants `ui.render` (the runtime-only build does not,
 because it ships no Preact widget). See [`../../runtime.md`](../../runtime.md)
 §10 for the roadmap.
@@ -148,7 +148,7 @@ There is no legacy `{t:"req"}` data-channel protocol.
 
 ## Transport selection (runtime)
 
-1. Try `webrtc` if configured — opens WS to the signaling URL, exchanges
+1. Try `dartc` if configured — opens WS to the signaling URL, exchanges
    SDP, waits for the data channel to open, then completes DARTC hello
    and A2A discovery.
 2. On failure (`origin offline`, timeout, no WebGPU detected for fallback,

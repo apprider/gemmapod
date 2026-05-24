@@ -31,7 +31,7 @@ exchanges A2A Agent Cards on `a2a.discovery`, and streams chat on signed
 Edit `pod.toml`:
 
 - **`system_prompt`** drives persona and tone.
-- **`[transport.webrtc]`** sets where the pod phones home. The pod id
+- **`[transport.dartc]`** sets where the pod phones home. The pod id
   here must match the `POD_ID` your Host registers under.
 - **`[[tools]]`** declares an allow-list. The shim doesn't execute tools
   directly; the Host re-verifies the signed manifest during the

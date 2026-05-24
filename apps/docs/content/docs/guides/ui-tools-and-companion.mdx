@@ -3,7 +3,7 @@ title: UI tools and companion plugins
 description: Host ships generic UI tools. Hosts opt into companion-specific tools or bring their own.
 ---
 
-The host's agent can drive the visitor's UI through **UI event tools** — Mastra tools that emit DARTC `CUSTOM` events over the active peer session. There are two categories:
+The host's agent can drive the visitor's UI through **UI event tools** — tools built with the Vercel AI SDK that emit DARTC `CUSTOM` events over the active peer session. There are two categories:
 
 | Category | Tools | Who should use them |
 |----------|-------|---------------------|
@@ -12,7 +12,7 @@ The host's agent can drive the visitor's UI through **UI event tools** — Mastr
 
 ## Generic UI tools (always available)
 
-When you provide a `sendUiEvent` callback to `createPodAgent` or `getMastraInstance`, the host automatically registers three generic tools:
+When you provide a `sendUiEvent` callback to `buildAgentTools`, the host automatically registers three generic tools:
 
 ### `show_presentation(title, body?, items?, status?)`
 Emits `CUSTOM name="presentation.show"` with a title, optional body, bullet items, and a status (`working` | `ready`).
@@ -30,39 +30,49 @@ Emits `CUSTOM` with any name and JSON-serializable payload. This is the escape h
 If your host has such an avatar, register the companion tools explicitly:
 
 ```ts
-import { getMastraInstance, buildCompanionTools } from "@gemmapod/host";
+import { buildCompanionTools } from "@gemmapod/host";
 
-const mastra = getMastraInstance({
-  ollamaUrl: "http://localhost:11434",
-  model: "llama3.2",
+// Companion tools are built from a sendUiEvent callback
+const uiTools = buildCompanionTools(mySendUiEvent);
+
+// Pass them to buildAgentTools alongside the regular config
+const tools = buildAgentTools({
   systemPrompt: "You are a helpful assistant.",
+  model: "gemma4:e4b",
+  ollamaUrl: "http://localhost:11434",
   manifest: verifiedManifest,
   toolRuntime,
   sendUiEvent: mySendUiEvent,
-  uiTools: buildCompanionTools(mySendUiEvent),
+  uiTools, // includes react_companion, say_companion
+});
+
+// streamText uses the composed tools
+const response = await streamText({
+  model: createLanguageModel("gemma4:e4b", "http://localhost:11434"),
+  system: buildSystemPrompt({ systemPrompt: "...", sendUiEvent: mySendUiEvent, uiTools }),
+  messages: [{ role: "user", content: "Hello!" }],
+  tools,
 });
 ```
 
-The agent's system prompt will automatically list only the tools that are registered. If you don't pass `uiTools`, the prompt will not mention `react_companion` or `say_companion`.
+The agent's system prompt will automatically list only the tools that are registered (via `buildSystemPrompt`). If you don't pass `uiTools`, the prompt will not mention `react_companion` or `say_companion`.
 
 ## Building your own UI tools
 
-You can create custom UI tools that emit any `CUSTOM` event your host understands:
+You can create custom UI tools that emit any `CUSTOM` event your host understands. Custom tools are built with the Vercel AI SDK's `tool()` function and `zod` for input schema validation:
 
 ```ts
-import { createTool } from "@mastra/core/tools";
+import { tool } from "ai";
 import { z } from "zod";
 
-function buildMyDashboardTools(sendUiEvent) {
+function buildMyDashboardTools(sendUiEvent: (event: any) => Promise<void>) {
   return {
-    update_chart: createTool({
-      id: "update_chart",
+    update_chart: tool({
       description: "Update a chart on the visitor's dashboard.",
       inputSchema: z.object({
         chartId: z.string(),
         data: z.array(z.record(z.unknown())),
       }),
-      outputSchema: z.object({ ok: z.boolean() }),
       execute: async ({ chartId, data }) => {
         await sendUiEvent({
           type: "CUSTOM",
@@ -77,8 +87,7 @@ function buildMyDashboardTools(sendUiEvent) {
 }
 
 // Register them alongside generic tools
-const mastra = getMastraInstance({
-  // ...
+const tools = buildAgentTools({
   sendUiEvent: mySendUiEvent,
   uiTools: {
     ...buildCompanionTools(mySendUiEvent),
@@ -89,43 +98,24 @@ const mastra = getMastraInstance({
 
 ## How the agent discovers UI tools
 
-The agent's system prompt includes an "Event Capabilities" section that lists every registered UI tool with its signature. This is generated dynamically in `createPodAgent`:
-
-```ts
-const availableToolNames = Object.keys(uiTools);
-const toolDescriptions = availableToolNames.map((name) => {
-  switch (name) {
-    case "show_presentation":
-      return "- show_presentation(title, body?, items?, status?) — shows a visual presentation card";
-    case "react_companion":
-      return "- react_companion(mood?, stage?, expression?, text?) — updates the 3D avatar";
-    // ...
-  }
-});
-```
+The agent's system prompt includes an "Event Capabilities" section that lists every registered UI tool with its signature. This is generated dynamically by `buildSystemPrompt` (called internally by `buildAgentTools`), which inspects the registered tool names and appends a signature guide for each one.
 
 This means:
 - The LLM only knows about tools you registered.
 - It won't hallucinate `react_companion` on a text-only host.
 - It won't try `update_chart` unless you registered it.
 
-## Backward compatibility
+## Without a 3D companion
 
-The host daemon (`daemon.ts`) continues to register `buildCompanionTools` by default, so existing deployments with 3D companions work without changes:
-
-```ts
-// packages/host/src/daemon.ts
-const mastra = getMastraInstance({
-  // ...
-  uiTools: buildCompanionTools(sendUiEventForAgent),
-});
-```
-
-If you're embedding the host as a library and don't have a 3D companion, simply omit `uiTools`:
+If you're embedding the host and don't have a 3D companion, simply omit `uiTools` — only the three generic tools (`show_presentation`, `set_state`, `send_custom_event`) will be registered:
 
 ```ts
-const mastra = getMastraInstance({
-  // ...
+const tools = buildAgentTools({
+  systemPrompt: "You are a helpful assistant.",
+  model: "gemma4:e4b",
+  ollamaUrl: "http://localhost:11434",
+  manifest: verifiedManifest,
+  toolRuntime,
   sendUiEvent: mySendUiEvent,
   // No uiTools — only generic tools registered
 });
