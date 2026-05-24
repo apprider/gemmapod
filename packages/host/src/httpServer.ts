@@ -317,6 +317,7 @@ async function loadPodConfigFromDir(dir: string): Promise<PodRuntimeConfig> {
     id?: string;
     model?: string;
     system_prompt?: string;
+    llm?: { provider?: string; provider_url?: string; model?: string };
     transport?: {
       dartc?: { signal_url?: string; pod_id?: string };
       /** @deprecated legacy key; read as fallback. */
@@ -325,18 +326,20 @@ async function loadPodConfigFromDir(dir: string): Promise<PodRuntimeConfig> {
   };
   const dartcCfg = raw.transport?.dartc ?? raw.transport?.webrtc;
   const podId = dartcCfg?.pod_id ?? raw.id ?? path.basename(dir);
+  // Prefer [llm].model > top-level model > default
+  const model = raw.llm?.model ?? raw.model ?? "gemma4:e4b";
   return {
     podId,
     podDir: path.resolve(dir),
     manifest: {
       name: raw.name ?? podId,
       systemPrompt: raw.system_prompt ?? "",
-      model: raw.model,
+      model,
       ownerPublicKey: "",     // populated by manifest verifier at chat time
       signature: "",
       raw: raw as Record<string, unknown>,
     },
     signalUrl: dartcCfg?.signal_url ?? "https://signal.gemmapod.com/signal",
-    model: raw.model ?? "gemma4:e4b",
+    model,
   };
 }

@@ -1,5 +1,30 @@
 # gemmapod
 
+## 0.5.0
+
+### Minor Changes
+
+- Rename `transport.webrtc` config key to `dartc` across all packages, with backward-compatible fallback for legacy `webrtc` keys. The canonical field is now `DartcSpec`; old `WebrtcSpec` still deserializes correctly.
+
+  Package renames to unify naming scheme:
+
+  - `@gemmapod/browser` → `@gemmapod/embed` (browser shim → embeddable widget)
+  - `@gemmapod/pack` → `@gemmapod/toolkit` (pack CLI → toolkit)
+  - `@gemmapod/origin` → `@gemmapod/host` (origin daemon → host SDK)
+  - `@gemmapod/cloud` → `@gemmapod/signal` (cloud service → signal)
+
+  Host package restructuring: moved agent/tool implementation from `src/mastra/` to `src/llm/`, introduced new pod agent, updated `podRuntime.ts` and `httpServer.ts`, and revised README with updated API surface.
+
+  CLI updates to `run`, `start`, `status` commands and publishing workflow cleanup.
+
+### Patch Changes
+
+- Updated dependencies [c7f50e0]
+- Updated dependencies
+  - @gemmapod/host@0.5.0
+  - @gemmapod/core@0.5.0
+  - @gemmapod/shim@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

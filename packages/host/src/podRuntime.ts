@@ -28,7 +28,7 @@ import {
 import WebSocket from "ws";
 import { RTCPeerConnection } from "node-datachannel/polyfill";
 import { createRequire } from "node:module";
-import { streamText } from "ai";
+import { streamText, stepCountIs } from "ai";
 import { buildToolRuntime, type PodEventsConfig, type VerifiedPodManifest } from "./toolRuntime.js";
 import { createLanguageModel, buildAgentTools, buildSystemPrompt } from "./llm/index.js";
 import { buildCompanionTools } from "./llm/tools/index.js";
@@ -758,6 +758,7 @@ export class PodRuntime {
         system,
         messages: aiMessages,
         tools,
+        stopWhen: stepCountIs(5),
         abortSignal: abortController.signal,
       });
       console.log(`[host] streamText() returned`);

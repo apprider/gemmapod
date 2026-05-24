@@ -12,10 +12,11 @@ import {
   isCancel,
   cancel,
 } from "@clack/prompts";
-import { detectOllama } from "../wizard/ollamaDetect.js";
+import { selectProvider, type ProviderChoice } from "../lib/providerSelect.js";
 import { TEMPLATES, applyTemplate, type PodTemplate } from "../wizard/templates.js";
 import { buildPod, keygenToFile, type RawPodToml } from "../lib/buildPod.js";
-import { cmdRun } from "./run.js";
+import { addAgent } from "../lib/agentRegistry.js";
+import { runCommand } from "./run.js";
 
 const KNOWN_TOOLS = [
   { value: "share_contact", label: "share_contact", hint: "Share your contact info (email, GitHub, LinkedIn)" },
@@ -36,7 +37,7 @@ function buildPodToml(opts: {
   slug: string;
   persona: string;
   systemPrompt: string;
-  model: string;
+  providerChoice: ProviderChoice;
   signalUrl: string;
   tools: string[];
 }): string {
@@ -45,7 +46,11 @@ function buildPodToml(opts: {
     : "";
   return `name = "${opts.name}"
 persona = "${opts.persona.replace(/"/g, '\\"')}"
-model = "${opts.model}"
+
+[llm]
+provider = "${opts.providerChoice.provider}"
+provider_url = "${opts.providerChoice.providerUrl}"
+model = "${opts.providerChoice.model}"
 
 system_prompt = """
 ${opts.systemPrompt.trim()}
@@ -114,32 +119,10 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
   if (isCancel(toolChoices)) { cancel("Cancelled."); process.exit(0); }
   const tools = toolChoices as string[];
 
-  // 6. Detect Ollama
-  const s = spinner();
-  s.start("Detecting Ollama...");
-  const ollama = await detectOllama();
-  s.stop(ollama ? `Ollama found at ${ollama.url} (${ollama.models.length} models)` : "Ollama not found");
-
-  let model = "gemma4:e4b";
-  if (ollama && ollama.models.length > 0) {
-    const modelChoice = await select({
-      message: "Ollama model for this agent",
-      options: ollama.models.map((m) => ({
-        value: m,
-        label: m,
-        hint: m.startsWith("gemma4") ? "recommended" : undefined,
-      })),
-    });
-    if (isCancel(modelChoice)) { cancel("Cancelled."); process.exit(0); }
-    model = modelChoice as string;
-  } else if (!ollama) {
-    note(
-      "Ollama not found. The model field will default to 'gemma4:e4b'.\n" +
-      "Install Ollama from https://ollama.com and run: ollama pull gemma4:e4b\n" +
-      "Then run: gemmapod run ./" + slug,
-      "Ollama optional at build time",
-    );
-  }
+  // 6. Provider & model selection (replaces old Ollama-only flow)
+  const providerChoice = await selectProvider({
+    defaultModel: "gemma4:e4b",
+  });
 
   // 7. Transport
   const transport = await select({
@@ -154,21 +137,30 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
     ? "https://signal.gemmapod.com/signal"
     : "ws://localhost:8080/signal";
 
-  // 8. Immutability notice + confirm
+  // 8. Show provider info
+  note(
+    `Provider: ${providerChoice.provider}\n` +
+    `Model: ${providerChoice.model}\n` +
+    `URL: ${providerChoice.providerUrl}` +
+    (providerChoice.apiKey ? "\nAPI key: (set from input)" : ""),
+    "LLM Config",
+  );
+
+  // 9. Immutability notice
   note(
     "The system prompt will be Ed25519-signed into the manifest.\n" +
-    "To change it later: edit pod.toml and run `gemmapod rebuild ./" + slug + "`.",
+    "To change it later: edit pod.toml and run `gemmapod rebuild " + slug + "`.",
     "Heads up",
   );
 
-  // 9. Build
+  // 10. Build
   const build = spinner();
   build.start("Building your pod...");
   try {
     await mkdir(dir, { recursive: true });
 
     // Write pod.toml
-    const tomlContent = buildPodToml({ name, slug, persona, systemPrompt, model, signalUrl, tools });
+    const tomlContent = buildPodToml({ name, slug, persona, systemPrompt, providerChoice, signalUrl, tools });
     const tomlPath = path.join(dir, "pod.toml");
     await writeFile(tomlPath, tomlContent);
 
@@ -179,13 +171,19 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
     const keyPath = path.join(dir, "owner.key");
     await keygenToFile(keyPath);
 
-    // Build signed HTML — pass in-memory object to avoid TOML roundtrip issues
+    // Build signed HTML
     const outPath = path.join(dir, "agent.html");
     const rawToml: RawPodToml = {
       name,
       id: slug,
       persona,
       system_prompt: systemPrompt,
+      model: providerChoice.model,
+      llm: {
+        provider: providerChoice.provider,
+        provider_url: providerChoice.providerUrl,
+        model: providerChoice.model,
+      },
       transport: {
         preferred: ["dartc", "fallback"],
         dartc: { signal_url: signalUrl, pod_id: slug },
@@ -204,18 +202,31 @@ export async function cmdCreate(opts: { dir?: string }): Promise<void> {
       "Pod ready",
     );
 
+    // 11. Register in saved agents
+    addAgent({
+      name,
+      slug,
+      dir,
+      provider: providerChoice.provider,
+      providerUrl: providerChoice.providerUrl,
+      model: providerChoice.model,
+      hasApiKey: !!providerChoice.apiKey,
+      addedAt: Date.now(),
+      lastRunAt: 0,
+    });
+
     const startNow = await confirm({
-      message: "Start the Host now? (requires Ollama)",
-      initialValue: ollama !== null,
+      message: "Start the Host now?",
+      initialValue: true,
     });
 
     if (!isCancel(startNow) && startNow) {
       outro("Starting daemon…");
-      await cmdRun(dir, {});
+      await runCommand({ podPathOrToml: slug });
     } else {
       outro(
         `To go live:\n` +
-        `  gemmapod run ${dir}\n\n` +
+        `  gemmapod run ${slug}\n\n` +
         `To open the pod in your browser:\n` +
         `  open ${outPath}`,
       );

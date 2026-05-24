@@ -59,6 +59,11 @@ export interface RawPodToml {
   system_prompt?: string;
   model?: string;
   owner_pubkey?: string;
+  llm?: {
+    provider?: string;
+    provider_url?: string;
+    model?: string;
+  };
   transport?: {
     preferred?: string[];
     dartc?: { signal_url?: string; pod_id?: string };
@@ -98,12 +103,15 @@ export function fromToml(raw: RawPodToml, ownerPubkeyHex: string): Manifest {
       ? { tier: raw.transport.fallback.tier }
       : {};
   }
+  // Resolve model: prefer [llm].model > top-level model
+  const model = raw.llm?.model ?? raw.model;
   return {
     v: 1,
     id: raw.id ?? raw.name,
     name: raw.name,
     persona: raw.persona ?? "",
     system_prompt: raw.system_prompt,
+    model,
     owner_pubkey: ownerPubkeyHex,
     transport,
     tools: (raw.tools ?? []).map((t) => {

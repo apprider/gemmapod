@@ -1,11 +1,13 @@
 import path from "node:path";
+import { existsSync } from "node:fs";
+import { select, intro, log, outro, isCancel, cancel } from "@clack/prompts";
 import { findLiveHost } from "../lib/discovery.js";
 import { HostClient } from "../lib/hostClient.js";
-import { resolveModel } from "../lib/modelSelect.js";
-import { intro, log, outro } from "@clack/prompts";
+import { resolveProviderNonInteractive } from "../lib/providerSelect.js";
+import { resolveAgent, touchAgent, listAgents, type SavedAgent } from "../lib/agentRegistry.js";
 
 export interface RunOptions {
-  podPathOrToml: string;
+  podPathOrToml?: string;
   port?: number;
   once?: boolean;
   model?: string;
@@ -20,15 +22,90 @@ function envPort(): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/**
+ * Resolve the pod directory from user input.
+ * Tries in order:
+ *   1. Direct path to pod.toml or directory
+ *   2. Name/slug lookup in saved agents
+ *   3. Interactive picker from saved agents
+ *   4. Fallback to treating as path
+ */
+async function resolvePodInput(input?: string): Promise<string> {
+  // If input is provided, try to resolve it
+  if (input) {
+    // First try as a known agent name/slug
+    const agent = resolveAgent(input);
+    if (agent) {
+      touchAgent(agent.slug);
+      return agent.dir;
+    }
+
+    // Then try as a path
+    const resolved = path.resolve(input);
+    if (existsSync(path.join(resolved, "pod.toml"))) return resolved;
+    if (existsSync(resolved) && resolved.endsWith(".toml"))
+      return path.dirname(resolved);
+
+    // If path doesn't exist, error
+    console.error(`No agent or pod found matching "${input}".`);
+    console.error(`Use \`gemmapod ls\` to see saved agents.`);
+    process.exit(1);
+  }
+
+  // No input — interactive picker from saved agents
+  const agents = listAgents();
+  if (agents.length === 0) {
+    console.error("No saved agents found.");
+    console.error("Create one with `gemmapod create` or link one with `gemmapod link <dir>`.");
+    process.exit(1);
+  }
+
+  if (agents.length === 1) {
+    const agent = agents[0]!;
+    touchAgent(agent.slug);
+    log.info(`Running saved agent: ${agent.name} (${agent.model})`);
+    return agent.dir;
+  }
+
+  const picked = await select({
+    message: "Which agent would you like to run?",
+    options: agents.map((a) => ({
+      value: a.slug,
+      label: a.name,
+      hint: `${a.provider} / ${a.model}`,
+    })),
+  });
+
+  if (isCancel(picked)) { cancel("Cancelled."); process.exit(0); }
+
+  const agent = resolveAgent(picked as string);
+  if (!agent) {
+    cancel("Agent not found.");
+    process.exit(1);
+  }
+  touchAgent(agent.slug);
+  return agent.dir;
+}
+
 export async function runCommand(opts: RunOptions): Promise<void> {
   intro("gemmapod run");
-  const podDir = resolvePodDir(opts.podPathOrToml);
-  const model = await resolveModel(podDir, opts.model);
+  const podDir = await resolvePodInput(opts.podPathOrToml);
+
+  // Resolve provider/model
+  const provider = opts.model || opts.providerUrl
+    ? resolveProviderNonInteractive({
+        podModel: opts.model,
+        providerUrl: opts.providerUrl,
+        apiKey: opts.apiKey,
+      })
+    : undefined;
+  const model = opts.model ?? provider?.model;
+
   const existing = await findLiveHost();
   if (existing) {
     const client = new HostClient(existing);
     const { podId } = await client.addPod(podDir, { model });
-    log.success(`pod ${podId} added — model: ${model}`);
+    log.success(`pod ${podId} added — model: ${model ?? "from pod.toml"}`);
     log.info(`dashboard: http://localhost:${existing.port}`);
     outro(`added to existing host (pid ${existing.pid})`);
     if (opts.once) {
@@ -37,15 +114,15 @@ export async function runCommand(opts: RunOptions): Promise<void> {
     return;
   }
   const { Host } = await import("@gemmapod/host/host");
-  const effectivePort = opts.port ?? envPort();    
+  const effectivePort = opts.port ?? envPort();
   const host = new Host({
-      port: effectivePort,
-      ollamaUrl: opts.providerUrl ?? process.env.GEMMAPOD_PROVIDER_URL,
-      apiKey: opts.apiKey ?? process.env.GEMMAPOD_API_KEY,
-    });
+    port: effectivePort,
+    ollamaUrl: opts.providerUrl ?? provider?.providerUrl ?? process.env.GEMMAPOD_PROVIDER_URL,
+    apiKey: opts.apiKey ?? provider?.apiKey ?? process.env.GEMMAPOD_API_KEY,
+  });
   await host.start();
   await host.addPodFromDir(podDir, { model });
-  log.success(`pod started — model: ${model}`);
+  log.success(`pod started — model: ${model ?? "from pod.toml"}`);
   log.info(`dashboard: http://localhost:${host.port()}`);
   if (opts.once) {
     await assertSignalConnectedDirect(host, podDir, 10_000);
@@ -87,7 +164,7 @@ function resolvePodDir(input: string): string {
   return path.resolve(input);
 }
 
-/** @deprecated Use runCommand instead. Kept for create.ts compatibility. */
+/** @deprecated Use runCommand instead. Kept for backward compatibility. */
 export async function cmdRun(dirOrToml: string, _opts: { model?: string; dashboard?: boolean } = {}): Promise<void> {
   return runCommand({ podPathOrToml: dirOrToml });
 }

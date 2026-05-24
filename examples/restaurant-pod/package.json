@@ -1,6 +1,6 @@
 {
   "name": "@gemmapod/example-restaurant-pod",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "description": "Tiny Host that streams STATE_SNAPSHOT cart updates over DARTC. The visitor's page renders the cart beside the chat without minting a new topic.",
