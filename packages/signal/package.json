@@ -1,6 +1,6 @@
 {
   "name": "@gemmapod/signal",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Reference signaling broker + pod registry for GemmaPod. Run with `npx @gemmapod/signal` for an in-memory broker, or plug your own Registry implementation behind the same interface.",
   "keywords": [

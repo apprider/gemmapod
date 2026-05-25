@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { cmdCreate } from "./commands/create.js";
 import { runCommand } from "./commands/run.js";
@@ -11,6 +14,9 @@ import { statusCommand } from "./commands/status.js";
 import { dashboardCommand } from "./commands/dashboard.js";
 import { linkCommand, unlinkCommand } from "./commands/link.js";
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const pkg = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8"));
+
 function fail(e: Error): never {
   console.error("gemmapod:", e.message);
   process.exit(1);
@@ -19,6 +25,7 @@ function fail(e: Error): never {
 const program = new Command();
 program
   .name("gemmapod")
+  .version(pkg.version, "-v, --version", "Output the current version")
   .description(
     "Create, build, run, and manage signed GemmaPod AI agent capsules. " +
     "Start the Host with `start`, attach pods with `run`, " +

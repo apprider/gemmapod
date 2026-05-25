@@ -23,9 +23,17 @@ interface CliOptions {
   dataDir: string;
 }
 
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const pkg = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8"));
+
 const program = new Command();
 program
   .name("gemmapod-signal")
+  .version(pkg.version, "-v, --version", "Output the current version")
   .description("GemmaPod signaling broker + pod registry (self-host).")
   .option("-p, --port <port>", "HTTP port to listen on", String(process.env.PORT ?? 8080))
   .option("-H, --hostname <host>", "Bind hostname", process.env.HOST ?? "0.0.0.0")

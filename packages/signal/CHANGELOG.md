@@ -1,5 +1,11 @@
 # @gemmapod/signal
 
+## 0.2.1
+
+### Patch Changes
+
+- Add version flag (`-v`, `--version`) to both `gemmapod` and `gemmapod-signal` CLIs to easily check the installed package version.
+
 ## 0.2.0
 
 ### Minor Changes
