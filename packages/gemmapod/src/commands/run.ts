@@ -1,10 +1,12 @@
 import path from "node:path";
 import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { select, intro, log, outro, isCancel, cancel } from "@clack/prompts";
 import { findLiveHost } from "../lib/discovery.js";
 import { HostClient } from "../lib/hostClient.js";
 import { resolveProviderNonInteractive, selectProvider } from "../lib/providerSelect.js";
 import { resolveAgent, touchAgent, listAgents, type SavedAgent } from "../lib/agentRegistry.js";
+import { readPodConfig } from "../lib/modelSelect.js";
 
 export interface RunOptions {
   podPathOrToml?: string;
@@ -13,6 +15,7 @@ export interface RunOptions {
   model?: string;
   providerUrl?: string;
   apiKey?: string;
+  detach?: boolean;
 }
 
 function envPort(): number | undefined {
@@ -91,16 +94,19 @@ export async function runCommand(opts: RunOptions): Promise<void> {
   intro("gemmapod run");
   const podDir = await resolvePodInput(opts.podPathOrToml);
 
-  // Resolve provider/model — interactive in TTY, non-interactive in CI
-  const isExplicit = !!(opts.model || opts.providerUrl || opts.apiKey);
+  // Read model configuration from pod.toml if it exists
+  const podConfig = await readPodConfig(podDir);
+
+  // Resolve provider/model — interactive in TTY, non-interactive in CI, or if model/provider is explicitly specified (in CLI or pod.toml)
+  const isExplicit = !!(opts.model || opts.providerUrl || opts.apiKey || podConfig.model);
   const provider = isExplicit || !process.stdout.isTTY
     ? resolveProviderNonInteractive({
-        podModel: opts.model,
-        providerUrl: opts.providerUrl,
+        podModel: opts.model ?? podConfig.model,
+        providerUrl: opts.providerUrl ?? podConfig.providerUrl,
         apiKey: opts.apiKey,
       })
     : await selectProvider({});
-  const model = opts.model ?? provider.model;
+  const model = opts.model ?? podConfig.model ?? provider.model;
 
   const existing = await findLiveHost();
   if (existing) {
@@ -114,6 +120,45 @@ export async function runCommand(opts: RunOptions): Promise<void> {
     }
     return;
   }
+
+  // Handle detached background daemon mode
+  if (opts.detach) {
+    const effectivePort = opts.port ?? envPort();
+    
+    // Spawn detached host
+    const args = [process.argv[1]!, "start", "--empty"];
+    if (effectivePort) args.push("--port", String(effectivePort));
+    const providerUrl = opts.providerUrl ?? provider.providerUrl;
+    if (providerUrl) {
+      args.push("--provider-url", providerUrl);
+    }
+    const apiKey = opts.apiKey ?? provider.apiKey;
+    if (apiKey) {
+      args.push("--api-key", apiKey);
+    }
+    
+    const child = spawn(process.execPath, args, { detached: true, stdio: "ignore" });
+    child.unref();
+    
+    log.info(`Spawning host in background (pid ${child.pid})...`);
+    
+    // Wait for the host to become live
+    const liveHost = await waitForLiveHost(10_000);
+    if (!liveHost) {
+      console.error("Failed to start detached host process.");
+      process.exit(1);
+    }
+    
+    // Add the pod to it
+    const client = new HostClient(liveHost);
+    const { podId } = await client.addPod(podDir, { model });
+    
+    log.success(`pod ${podId} started in background (detached) — model: ${model ?? "from pod.toml"}`);
+    log.info(`dashboard: http://localhost:${liveHost.port}`);
+    outro(`host running in background (pid ${liveHost.pid})`);
+    return;
+  }
+
   const { Host } = await import("@gemmapod/host/host");
   const effectivePort = opts.port ?? envPort();
   const host = new Host({
@@ -133,6 +178,16 @@ export async function runCommand(opts: RunOptions): Promise<void> {
   }
   log.info("Ctrl-C to stop the host and all pods.");
   await new Promise<void>(() => {});
+}
+
+async function waitForLiveHost(timeoutMs: number): Promise<ReturnType<typeof findLiveHost>> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const host = await findLiveHost();
+    if (host) return host;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  return null;
 }
 
 async function assertSignalConnected(client: HostClient, podId: string, timeoutMs: number): Promise<void> {

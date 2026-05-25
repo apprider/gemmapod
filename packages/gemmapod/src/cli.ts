@@ -48,8 +48,9 @@ program
   .option("--model <name>", "Model to use (default: from pod.toml or gemma4:e4b)")
   .option("--provider-url <url>", "OpenAI-compatible provider URL")
   .option("--api-key <key>", "API key for the provider")
-  .action((arg?: string, opts?: { port?: number; once?: boolean; model?: string; providerUrl?: string; apiKey?: string }) =>
-    runCommand({ podPathOrToml: arg, port: opts?.port, once: opts?.once, model: opts?.model, providerUrl: opts?.providerUrl, apiKey: opts?.apiKey }).catch(fail),
+  .option("-d, --detach", "Run the host and pod in the background (detached)")
+  .action((arg?: string, opts?: { port?: number; once?: boolean; model?: string; providerUrl?: string; apiKey?: string; detach?: boolean }) =>
+    runCommand({ podPathOrToml: arg, port: opts?.port, once: opts?.once, model: opts?.model, providerUrl: opts?.providerUrl, apiKey: opts?.apiKey, detach: opts?.detach }).catch(fail),
   );
 
 program

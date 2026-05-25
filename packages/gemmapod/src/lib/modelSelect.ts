@@ -22,17 +22,17 @@ export async function readPodConfig(podDir: string): Promise<PodTomlConfig> {
     // Prefer [llm] section, fall back to top-level model
     if (parsed.llm) {
       return {
-        model: parsed.llm.model ?? parsed.model ?? DEFAULT_MODEL,
+        model: parsed.llm.model ?? parsed.model,
         provider: parsed.llm.provider,
         providerUrl: parsed.llm.provider_url,
       };
     }
 
     return {
-      model: parsed.model ?? DEFAULT_MODEL,
+      model: parsed.model,
     };
   } catch {
-    return { model: DEFAULT_MODEL };
+    return {};
   }
 }
 

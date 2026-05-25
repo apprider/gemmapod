@@ -1,5 +1,11 @@
 # gemmapod
 
+## 0.6.2
+
+### Patch Changes
+
+- Add support for `-d, --detach` option in `gemmapod run` to launch the host and run the pod in a background daemon process, and skip the interactive provider/model selector when `model` is already specified in `pod.toml`.
+
 ## 0.6.1
 
 ### Patch Changes
